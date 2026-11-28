@@ -27,6 +27,10 @@ newsletter still use `#00CC99`.
   "Pay it Forward" under it, on transparent.
   Both cut out of `source/PIF-brand-assets.pdf` (pages 3 and 5) as vectors; the PNGs are
   2048 px tall.
+- `pif-logo-horizontal.svg` / `pif-logo-horizontal-4096.png` — the square logo with
+  "Pay it Forward" beside it (cut out of page 5; the PNG is 4096 px wide).
+- `pif-icon-round.svg` / `pif-icon-round-1024.png` — the logo in a turquoise circle (built
+  from `pif-icon.svg`: the artwork at 85 % on a full circle), e.g. for profile pictures.
 
 App icons are generated from these: `assets/icon-only.png` = `pif-app-icon-1024.png`
 (iOS), `assets/icon-foreground.png` = the logo without its background at 58 % in the
