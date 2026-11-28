@@ -536,7 +536,9 @@ export function FeedbackTab() {
       // ~58px pill + a gap), bounded at the top so a tall form scrolls inside
       // the panel on short screens instead of running off the top.
       style={{
-        right: "max(0.75rem, env(safe-area-inset-right))",
+        // Right-aligned with the bottom bar's row (MainNav: inset-x-3, mx-auto,
+        // max-w 28rem + 54px), so on wide screens it opens above the button.
+        right: "max(0.75rem, env(safe-area-inset-right), calc((100vw - 28rem - 54px) / 2))",
         bottom: "calc(max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem)) + 4.5rem)",
       }}
       // The wrapper spans up to top-4 so the panel's height is bounded; it
