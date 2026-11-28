@@ -8,6 +8,7 @@ import { useCachedAvatarSrc } from "@/hooks/profile/useCachedAvatarSrc";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useUnreadMessagesCount } from "@/hooks/useUnreadMessagesCount";
 import { resolveDisplayName } from "@/utils/displayName";
+import { FeedbackButton } from "@/components/feedback/FeedbackTab";
 
 export function MainNav() {
   const location = useLocation();
@@ -36,7 +37,10 @@ export function MainNav() {
   const emailPrefix = user?.email ? user.email.split('@')[0] : '';
   const displayName = user ? resolveDisplayName(cachedProfile, emailPrefix) : '';
 
-  const itemBase = "flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 py-1";
+  // flex-auto, not flex-1: items share the width by their label's length, so
+  // "Meddelanden" gets the room it needs when the bar is narrowed for the
+  // feedback button (all five fit at 375 px).
+  const itemBase = "flex flex-col items-center justify-center gap-0.5 flex-auto min-w-0 py-1";
   const activeColor = "text-primary";
   const inactiveColor = "text-muted-foreground";
 
@@ -47,11 +51,17 @@ export function MainNav() {
       // (Fredrik, 2026-11-16: shape and edge distances after Instagram's bar).
       // 22px all round on phones with a home indicator, 12px from the bottom
       // on screens without one.
-      className="fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.75rem)] max-w-md"
+      // Signed in, the round Feedback button sits at the right end of the same
+      // row (#139), so the bar's side insets drop to 12px to make room.
+      className={
+        user
+          ? "fixed inset-x-3 mx-auto z-50 flex items-center gap-2 max-w-[calc(28rem+54px)]"
+          : "fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.75rem)] max-w-md"
+      }
       style={{ bottom: "max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem))" }}
       aria-label={t('nav.explore_more', 'Navigation')}
     >
-      <div className="bg-background/90 backdrop-blur-md border border-black/5 rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.14)] px-2 py-2 flex items-center">
+      <div className="flex-1 min-w-0 bg-background/90 backdrop-blur-md border border-black/5 rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.14)] px-2 py-2 flex items-center">
 
         <Link
           to="/feed"
@@ -123,6 +133,7 @@ export function MainNav() {
           </span>
         </Link>
       </div>
+      {user && <FeedbackButton />}
     </nav>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import { useTranslation } from "react-i18next";
-import { MessageCircle, X, Loader2, Camera, ImagePlus } from "lucide-react";
+import { Megaphone, X, Loader2, Camera, ImagePlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { resolveDisplayName } from "@/utils/displayName";
 import { cn } from "@/lib/utils";
+import { useFeedbackStore } from "@/stores/feedbackStore";
 
 type FeedbackMode = "issue" | "feedback";
 
@@ -48,14 +49,37 @@ async function fileToJpegDataUrl(file: File): Promise<string> {
 }
 
 /**
- * Global feedback entry point. Mounted once at the App root.
- *
- * A narrow vertical tab sits flush against the right edge of the screen and
- * smoothly expands leftward into the full form when tapped, instead of
- * opening a centered modal. bottom-40 keeps the same Y anchor the previous
- * floating button used -- clear of both the bottom MainNav pill and the
- * bottom-right form CTAs ("Nästa", "Slutför", "Publicera") on form pages.
- * z-40 keeps it below the nav (z-50) so nav taps always win if they overlap.
+ * The button that opens the feedback form: a round pink megaphone docked at
+ * the right end of the bottom bar, in MainNav (#139, 2026-11-28). It used to be
+ * a tab floating on the right edge of the screen, which covered something on
+ * every page sooner or later (map zoom buttons, the create flow's buttons,
+ * the chat's send button). The bottom bar's row is the one strip every page
+ * already keeps free, so a button there can't cover anything.
+ * data-feedback-panel: tapping it is not an "outside" tap for the panel.
+ */
+export function FeedbackButton() {
+  const { t } = useTranslation();
+  const open = useFeedbackStore((s) => s.open);
+  const toggle = useFeedbackStore((s) => s.toggle);
+  return (
+    <button
+      type="button"
+      data-feedback-panel
+      onClick={toggle}
+      aria-expanded={open}
+      aria-label={t("interactions.feedback.fab_aria")}
+      title={t("interactions.feedback.tab_label")}
+      className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-brand-pink text-brand-pink-foreground shadow-[0_6px_24px_rgba(0,0,0,0.18)] transition-colors hover:bg-brand-pink-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <Megaphone className="h-[22px] w-[22px]" />
+    </button>
+  );
+}
+
+/**
+ * The feedback form. Mounted once at the App root; opened by FeedbackButton
+ * in MainNav. On phones and desktop it is a panel just above the bottom bar's
+ * right end; in mobile landscape a centred dialog.
  */
 export function FeedbackTab() {
   const { user } = useGlobalAuth();
@@ -63,7 +87,8 @@ export function FeedbackTab() {
   const { toast } = useToast();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const [open, setOpen] = useState(false);
+  const open = useFeedbackStore((s) => s.open);
+  const setOpen = useFeedbackStore((s) => s.setOpen);
   const [mode, setMode] = useState<FeedbackMode>("issue");
   const [text, setText] = useState("");
   const [images, setImages] = useState<FeedbackImage[]>([]);
@@ -445,31 +470,13 @@ export function FeedbackTab() {
   );
 
   // Mobile landscape: a centered dialog that spans the available width
-  // instead of the edge-anchored flyout below. Two side-by-side columns
-  // (mode + text on the left, screenshot on the right) mean the form fits
-  // without the scrolling the cramped single-column version needed on a
-  // short viewport. The trigger tab is a separate fixed element (not nested
-  // in the dialog) so it stays reachable while the dialog is closed, offset
-  // by env(safe-area-inset-right) so it doesn't sit behind the sensor-
-  // housing cutout when the phone is rotated with the camera on that edge.
+  // instead of the panel below. Two side-by-side columns (mode + text on the
+  // left, screenshot on the right) mean the form fits without the scrolling
+  // a single column needs on a short viewport.
   if (mobileLandscape) {
+    if (!open) return null;
     return (
       <>
-        <button
-          type="button"
-          data-feedback-panel
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-label={t("interactions.feedback.fab_aria")}
-          style={{ right: "env(safe-area-inset-right)" }}
-          className="fixed top-1/2 z-40 flex w-9 -translate-y-1/2 flex-col items-center justify-center gap-2 rounded-l-md bg-primary py-4 text-white shadow-lg transition-colors hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <MessageCircle className="h-5 w-5 shrink-0" />
-          <span className="text-xs font-medium tracking-wide [writing-mode:vertical-rl] rotate-180">
-            {t("interactions.feedback.tab_label")}
-          </span>
-        </button>
-
         {open && (
           // z-[60]: above MainNav's z-50. Unlike the edge-anchored flyout
           // below (which intentionally stays under the nav since it never
@@ -521,51 +528,23 @@ export function FeedbackTab() {
     );
   }
 
+  if (!open) return null;
+
   return (
     <div
       ref={panelRef}
       data-feedback-panel
-      // Trello: "Feedback button/component does not appear properly on
-      // mobile landscape screen." Root cause: this used to be
-      // `bottom-40 right-0` with only `bottom` set, so per CSS fixed-
-      // positioning rules the container had no height ceiling -- it grew
-      // upward from the 160px-from-bottom anchor to whatever height the
-      // open form needed (~450-500px: textarea + mode buttons + screenshot
-      // row + submit row), unconstrained by the actual viewport. On a
-      // short landscape phone viewport (often well under 400px tall) that
-      // pushed most of the form above y=0 with no way to scroll it into
-      // view -- not "missing", just rendered off-screen.
-      // Setting BOTH `top-4` and `bottom-40` gives the container a real,
-      // bounded computed height (100dvh - 1rem - 10rem) that percentage
-      // heights below can resolve against. `items-end` keeps children
-      // flush against the bottom of that box, so on any normal (tall)
-      // viewport this is visually identical to the old bottom-anchored
-      // position -- the bound only ever kicks in when there truly isn't
-      // room, at which point the panel scrolls internally (see below)
-      // instead of spilling off-screen.
-      // The really cramped landscape case (short height) is now handled
-      // above by mobileLandscape instead -- this bound is a fallback for
-      // any other narrow-but-not-quite-mobileLandscape viewport.
-      style={{ right: "env(safe-area-inset-right)" }}
-      className="fixed top-4 bottom-40 z-40 flex items-end"
+      // Just above the right end of the bottom bar (MainNav: bottom inset +
+      // ~58px pill + a gap), bounded at the top so a tall form scrolls inside
+      // the panel on short screens instead of running off the top.
+      style={{
+        right: "max(0.75rem, env(safe-area-inset-right))",
+        bottom: "calc(max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem)) + 4.5rem)",
+      }}
+      className="fixed top-4 z-50 flex items-end animate-in fade-in slide-in-from-bottom-2 duration-200"
     >
-      <div
-        className={cn(
-          // overflow-x-hidden (not overflow-hidden) so the width
-          // transition still clips horizontally, but overflow-y-auto lets
-          // content taller than the bounded container scroll internally
-          // instead of being invisibly cut off or spilling past `top-4`.
-          "overflow-x-hidden overflow-y-auto max-h-full rounded-l-xl bg-background transition-[width] duration-300 ease-out",
-          open
-            ? "w-[min(360px,calc(100vw-3.5rem))] shadow-lg ring-1 ring-black/5"
-            : "w-0",
-        )}
-      >
-        {/* h-full dropped: the content needs its natural (intrinsic)
-            height so it can exceed the scroll container's max-h-full and
-            actually trigger the scrollbar above, rather than being
-            squashed to fit. */}
-        <div className="flex w-[min(360px,calc(100vw-3.5rem))] flex-col gap-3 p-4">
+      <div className="max-h-full w-[min(360px,calc(100vw-1.5rem))] overflow-y-auto rounded-xl bg-background shadow-lg ring-1 ring-black/10">
+        <div className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">
               {t("interactions.feedback.dialog_title")}
@@ -596,19 +575,6 @@ export function FeedbackTab() {
           {footerActions}
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-label={t("interactions.feedback.fab_aria")}
-        className="flex w-9 flex-col items-center justify-center gap-2 rounded-l-md bg-primary py-4 text-white shadow-lg transition-colors hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        <MessageCircle className="h-5 w-5 shrink-0" />
-        <span className="text-xs font-medium tracking-wide [writing-mode:vertical-rl] rotate-180">
-          {t("interactions.feedback.tab_label")}
-        </span>
-      </button>
     </div>
   );
 }
