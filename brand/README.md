@@ -25,3 +25,10 @@ logo files (`#00DAB0`) are close to, but not exactly, the brand turquoise.
 
 Need another size? `pdftocairo -png -r <72 × scale> -singlefile -transp file.ai out`
 renders any .ai/.pdf artboard at any resolution, no Illustrator needed.
+
+## Source files (`source/`)
+
+- `PIF-work-in-progress-2.pdf` — the 2022 logo sheet from Illustrator (16 A3 pages: the
+  mark, logo variants in all four colours, the wordmark, the "path" illustration). Vector,
+  so any part can be cut out and rendered with `pdftocairo` (`-x/-y/-W/-H` crop, `-r` scale).
+  Same file as "PIF work in progress 2.pdf" in hej@pif.community's Drive.
