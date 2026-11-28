@@ -29,7 +29,9 @@ export interface PostThread {
   unreadMessages: number;
   unreadEvents: number;
   unread: number;
-  /** Completed or archived post, or every chat about it closed. */
+  /** The viewer still has a rating to give on this post. */
+  ratingPending: boolean;
+  /** Completed or archived post, or every chat about it closed (never while a rating is pending). */
   isHistoric: boolean;
 }
 
@@ -59,6 +61,25 @@ export function usePostThreads(
 ) {
   const { t } = useTranslation();
   const [itemMeta, setItemMeta] = useState<Record<string, ItemMeta>>({});
+  const [pendingRatingIds, setPendingRatingIds] = useState<Set<string>>(new Set());
+
+  // Posts the viewer still has to rate (server-side, last 90 days): those
+  // threads stay out of Historik so the "Betygsätt" card is easy to reach.
+  const conversationsKey = conversations.map((c) => `${c.id}:${c.item?.status ?? ""}`).join(",");
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const { data, error } = await (supabase.rpc as any)("get_pending_ratings", { p_days: 90 });
+      if (cancelled || error || !Array.isArray(data)) return;
+      setPendingRatingIds(new Set(data.map((r: { item_id: number }) => String(r.item_id))));
+    };
+    void load();
+    window.addEventListener("pif:rating-saved", load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pif:rating-saved", load);
+    };
+  }, [conversationsKey]);
 
   const itemIds = useMemo(() => {
     const ids = new Set<string>();
@@ -109,6 +130,7 @@ export function usePostThreads(
           unreadMessages: 0,
           unreadEvents: 0,
           unread: 0,
+          ratingPending: false,
           isHistoric: false,
         };
         byKey.set(key, thread);
@@ -163,11 +185,13 @@ export function usePostThreads(
       };
       const allChatsClosed =
         thread.conversations.length > 0 && thread.conversations.every((c) => !!c.closed_at && !c.reopened_at);
-      thread.isHistoric = isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0);
+      thread.ratingPending = pendingRatingIds.has(thread.key);
+      thread.isHistoric =
+        !thread.ratingPending && (isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0));
     }
 
     return [...byKey.values()].sort((a, b) => b.lastActivityAt - a.lastActivityAt);
-  }, [conversations, notifications, unreadByConversation, itemMeta, t]);
+  }, [conversations, notifications, unreadByConversation, itemMeta, pendingRatingIds, t]);
 
   return threads;
 }

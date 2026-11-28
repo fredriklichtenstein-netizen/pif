@@ -831,7 +831,10 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
               completion.pifStatus === "completed" || (isRequest && role !== "piffer")
                 ? await completion.rateAfterHandover(rating, comment)
                 : await completion.completeWithRating(role === "piffer" && isRequest ? null : rating, comment);
-            if (res.ok) setHasRated(true);
+            if (res.ok) {
+              setHasRated(true);
+              window.dispatchEvent(new CustomEvent("pif:rating-saved"));
+            }
             return res;
           }}
           onLowRatingReport={() => setReportOpen(true)}

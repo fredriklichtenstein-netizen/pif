@@ -665,6 +665,7 @@
     "rating_card_title": "Rate {{name}}",
     "rating_card_hint": "Stays here until you've left a rating.",
     "rating_card_cta": "Rate",
+    "thread_rating_pending": "Waiting for your rating",
     "delete_message_failed": "Could not delete the message",
     "title": "Messages",
     "loading_conversation": "Loading conversation...",
