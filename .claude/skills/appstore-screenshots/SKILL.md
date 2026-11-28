@@ -5,10 +5,11 @@ description: Take PIF's App Store screenshots (iPhone 6.9" and iPad 13") in the 
 
 # App Store screenshots
 
-Decided by Fredrik on 2026-11-28 after the 2.0.0 round. That round was done on **production**, which
-was wrong: real users could see and act on the demo posts. Its profile photo was also Apple's
-review-account logo. Version 2.0.0 ships with those shots anyway, because the first release isn't
-marketed. This skill applies from the next release onwards.
+Decided by Fredrik on 2026-11-28 after the first 2.0.0 round. That round was done on
+**production**, which was wrong: real users could see and act on the demo posts. Its profile photo
+was also Apple's review-account logo, and the sizes turned out wrong (App Store Connect asked for
+other ones). **All of it gets redone** (iPhone and iPad, plus the header and search-result visuals
+below), but only once Fredrik says the UI is final, so the shots don't go stale again.
 
 ## Hard rules
 
@@ -31,13 +32,25 @@ marketed. This skill applies from the next release onwards.
 
 ## Setup
 
+0. **Check the current size requirements first. They change often.** Open the version page in App
+   Store Connect → Product Page Information → App Previews and Screenshots. Read the accepted sizes
+   for each display class it lists, and do the same for the Header and Search Results assets. Ask
+   Fredrik for a screenshot of that page if needed. Pick simulators whose native resolution matches
+   one of the accepted sizes exactly; never rescale.
+   - What it said on 2026-11-28 (don't rely on it without checking):
+     - **iPhone 6.1"/6.3"** screenshots: 1179×2556 or 1206×2622 (portrait), or the landscape versions.
+     - **Header asset:** 5244×2950 or 3840×1646 (1 asset).
+     - **Search Results asset:** size not noted yet.
+   - The 2.0.0 iPhone shots were 1320×2868 (6.9"), and Connect didn't take them for that slot.
+     Check the iPad sizes the same way.
 1. **Hide the STAGING badge** with a build flag. `src/components/debug/StagingBadge.tsx` should
    return null when `import.meta.env.VITE_HIDE_STAGING_BADGE === '1'`. If that check isn't there
    yet, add it and commit it; it's harmless, because CI never sets the flag. Build with
    `VITE_HIDE_STAGING_BADGE=1 scripts/native-build.sh staging`. Then check that the flag reached
    the bundle and that the staging ref is in `ios/App/App/public/assets`.
-2. **Simulators.** Use iPhone 17 Pro Max for 6.9" (1320×2868) and iPad Pro 13" (M5) for 13"
-   (2064×2752).
+2. **Simulators.** Pick them from step 0's sizes. In 2026-11, iPhone 17 Pro Max gave 1320×2868
+   and iPad Pro 13" (M5) gave 2064×2752; a 6.3" iPhone, e.g. iPhone 17 Pro, should give
+   1206×2622.
    - Get their IDs with `xcrun simctl list devices`. In 2026-11 they were `F5E89030-…` (iPhone)
      and `DDE65ABA-…` (iPad).
    - Xcode 27 has no Simulator.app; use `mcp__Claude_Code_iOS_Simulator__control` (`attach`
@@ -107,6 +120,18 @@ start screen.
 4. Build a contact sheet as an HTML grid in the scratchpad: thumbnails via `sips -Z 700`, rendered
    with headless Chrome `--headless=new --screenshot --window-size=2400,1400`. Save it to
    `appstore/skarmdumpar/<version>/kontaktark.png` and send it to Fredrik with SendUserFile.
+
+## Header and Search Results visuals
+
+Connect's Product Page Information has two creative assets besides the screenshots:
+- **Header**: a wide banner at the top of the product page.
+- **Search Results**: how the app shows in App Store search.
+
+Use the "Preview" button there to see how they crop in each orientation, and follow Apple's "See
+best practices" and "Explore templates" links. Make them from the new screenshots and the brand
+palette (memory: PIF brand assets; the logo is pif.today/pif-logo-long.png). Keep the key elements
+inside the safe area the preview shows. Show posts only from the demo accounts, never a real user.
+Save them to `appstore/grafik/<version>/` and send them to Fredrik for approval before uploading.
 
 ## Clean up (after Fredrik approves the shots)
 
