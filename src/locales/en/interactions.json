@@ -659,8 +659,6 @@
     "thread_no_events": "Nothing has happened here yet.",
     "thread_people_one": "{{count}} person",
     "thread_people_other": "{{count}} people",
-    "inbox_nothing_unread": "Nothing unread.",
-    "inbox_show_all": "Show all",
     "select_thread": "Choose a post to see what happened",
     "rating_card_title": "Rate {{name}}",
     "rating_card_hint": "Stays here until you've left a rating.",

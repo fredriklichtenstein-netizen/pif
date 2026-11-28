@@ -2,7 +2,7 @@
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useConversations } from "@/hooks/useConversations";
-import { PostThreadList, type InboxFilter } from "@/components/messaging/PostThreadList";
+import { PostThreadList } from "@/components/messaging/PostThreadList";
 import { PostThreadView } from "@/components/messaging/PostThreadView";
 import { MessageSquare, AlertCircle } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
@@ -15,11 +15,6 @@ import { MainNav } from "@/components/MainNav";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMO_MODE } from "@/config/demoMode";
-import { safeGetItem, safeSetItem } from "@/utils/safeStorage";
-
-// Same key the old notifications tab used, so the choice carries over.
-const FILTER_STORAGE_KEY = "pif.notifications.filter";
-const loadFilter = (): InboxFilter => (safeGetItem(FILTER_STORAGE_KEY) === "all" ? "all" : "unread");
 
 /**
  * The inbox (#100, 2026-11-28): one thread per post, holding both its chats and
@@ -36,12 +31,23 @@ const Messages = () => {
   const threads = usePostThreads(conversations, notifications, unreadByConversation);
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filter, setFilterState] = useState<InboxFilter>(loadFilter);
-  const setFilter = (next: InboxFilter) => {
-    setFilterState(next);
-    safeSetItem(FILTER_STORAGE_KEY, next);
-  };
   const markedAsRead = useRef(new Set<string>());
+  const refetchedFor = useRef(new Set<string>());
+
+  // Realtime doesn't tell us about a chat created for us (being chosen as a
+  // receiver or helper), so a notification naming a chat we haven't loaded
+  // triggers a refetch, once per chat.
+  const missingConversationKey = notifications
+    .map((n) => n.conversation_id)
+    .filter((id): id is string => !!id && !conversations.some((c) => String(c.id) === String(id)))
+    .join(",");
+  useEffect(() => {
+    if (!missingConversationKey || conversationsLoading) return;
+    const fresh = missingConversationKey.split(",").filter((id) => !refetchedFor.current.has(id));
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => refetchedFor.current.add(id));
+    refreshConversations();
+  }, [missingConversationKey, conversationsLoading, refreshConversations]);
   // Safety net: if auth or the lists never resolve on cold load, flip to a
   // rendered empty state after 5s rather than spinning forever.
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
@@ -73,7 +79,12 @@ const Messages = () => {
     if (cid) {
       const conv = conversations.find((c) => String(c.id) === cid);
       if (!conv) {
-        if (!conversationsLoading) refreshConversations();
+        // Refetch once for this chat; refetching on every render would loop
+        // if the chat never comes back (left, or not ours).
+        if (!conversationsLoading && !refetchedFor.current.has(cid)) {
+          refetchedFor.current.add(cid);
+          refreshConversations();
+        }
         return;
       }
       setActiveKey(conv.item_id != null ? String(conv.item_id) : "other");
@@ -252,8 +263,6 @@ const Messages = () => {
               <PostThreadList
                 threads={threads}
                 activeKey={activeKey}
-                filter={filter}
-                onFilterChange={setFilter}
                 onSelect={(key) => {
                   setDeepLinkConversationId(null);
                   setActiveKey(key);

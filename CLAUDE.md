@@ -245,12 +245,15 @@ in-app/push title is worded per situation (like the email's `STALE_CTA_COPY`), a
 
 **Meddelanden is one inbox, one thread per post** (since 2026-11-28, Trello #100; replaced the
 Meddelanden/Aviseringar tabs). `usePostThreads` groups conversations and notifications by
-`item_id` (notifications without one go to "Övrigt"); `PostThreadList` is the list (Olästa/Alla,
-remembered per device in `pif.notifications.filter`), `PostThreadView` the thread: with one chat,
+`item_id` (notifications without one go to "Övrigt"); `PostThreadList` is the list (no read filter: unread
+shows only as each row's badge and the sum on the bottom nav; completed posts go under Historik
+unless a rating is pending), `PostThreadView` the thread: with one chat,
 the post's notifications are event lines between the messages (`ThreadEventRow`); with several
 chats each person gets a chip and "Händelser" holds the rest. Events on screen are marked read.
 The rater gets a lasting "Betygsätt" card at the bottom of the chat until rated (#134). Old links
-(`/messages?conversation=`, `?item=`, `?tab=`) still work. Notification texts live in
+(`/messages?conversation=`, `?item=`, `?tab=`) still work. Realtime doesn't announce a chat
+created for you (being chosen), so a notification naming an unloaded `conversation_id` refetches
+the conversations once. Notification texts live in
 `src/lib/notificationDisplay.ts`.
 
 Feedback screenshots: html2canvas copies a WebGL canvas (Mapbox) as blank unless it was created

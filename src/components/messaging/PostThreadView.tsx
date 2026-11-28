@@ -89,6 +89,15 @@ export function PostThreadView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialConversationId, thread.key]);
 
+  // A chat that shows up after the thread opened (the list loaded just before
+  // someone was chosen) replaces the events-only view.
+  useEffect(() => {
+    if (selected === EVENTS_TAB && conversations.length > 0 && !(several && sharedEvents.some((e) => !e.is_read))) {
+      setSelected(pickInitial());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversations.length]);
+
   const showingEvents = selected === EVENTS_TAB || conversations.length === 0;
   const visibleEvents = showingEvents ? sharedEvents : eventsByConversation[selected] ?? [];
 
