@@ -845,6 +845,8 @@
   },
   "notifications": {
     "is_interested_in_your_pif": "är intresserad av din pif",
+    "wants_to_help_your_wish": "vill hjälpa dig med önskan",
+    "review_help_to_select": "Öppna inlägget för att se vilka som vill hjälpa och välja.",
     "review_interest_to_select": "Öppna inlägget för att se intresserade och välja en mottagare.",
     "review_interest_cta": "Granska intresse",
     "selected_for_item": "Du har valts som mottagare för \"{{title}}\". Öppna konversationen för att samordna hämtning."

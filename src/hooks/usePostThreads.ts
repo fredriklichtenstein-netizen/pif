@@ -135,7 +135,9 @@ export function usePostThreads(
       const thread = ensure(key);
       thread.events.push(n);
       if (!n.is_read) thread.unreadEvents += 1;
-      bump(thread, new Date(n.created_at).getTime(), describeNotification(n, t).title);
+      const type = (itemMeta[key]?.item_type ?? "").toLowerCase();
+      const itemType = type === "request" || type === "wish" ? "request" : type ? "offer" : null;
+      bump(thread, new Date(n.created_at).getTime(), describeNotification(n, t, itemType).title);
     }
 
     for (const thread of byKey.values()) {

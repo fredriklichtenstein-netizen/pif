@@ -629,7 +629,7 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
           <>
             {timeline.map((entry) =>
               entry.kind === "event" ? (
-                <ThreadEventRow key={`event-${entry.event.id}`} event={entry.event} />
+                <ThreadEventRow key={`event-${entry.event.id}`} event={entry.event} itemType={isRequest ? "request" : "offer"} />
               ) : (
                 <MessageItem
                   key={entry.message.id}

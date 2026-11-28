@@ -8,6 +8,7 @@ import { describeNotification } from "@/lib/notificationDisplay";
 
 interface ThreadEventRowProps {
   event: Notification;
+  itemType?: "offer" | "request" | null;
   onOpen?: (event: Notification) => void;
 }
 
@@ -16,10 +17,10 @@ interface ThreadEventRowProps {
  * events are dark, read ones grey. Tapping one that points somewhere (a
  * comment, the post) opens it.
  */
-export function ThreadEventRow({ event, onOpen }: ThreadEventRowProps) {
+export function ThreadEventRow({ event, itemType, onOpen }: ThreadEventRowProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { title, content, ctaUrl } = describeNotification(event, t);
+  const { title, content, ctaUrl } = describeNotification(event, t, itemType);
   const dateLocale = i18n.language?.startsWith("sv") ? sv : enUS;
   const unread = !event.is_read;
 
