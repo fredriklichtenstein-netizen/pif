@@ -25,8 +25,8 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "#00D1A0", // Teal primary color from PiF logo
-          hover: "#00BD90", // Slightly darker teal for hover
+          DEFAULT: "#00DAB0", // The logo's exact turquoise (brand/logo, 2026-11-28)
+          hover: "#00C49E", // Slightly darker for hover
           foreground: "#FFFFFF",
         },
         secondary: {
