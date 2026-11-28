@@ -245,8 +245,9 @@ in-app/push title is worded per situation (like the email's `STALE_CTA_COPY`), a
 
 **Meddelanden is one inbox, one thread per post** (since 2026-11-28, Trello #100; replaced the
 Meddelanden/Aviseringar tabs). `usePostThreads` groups conversations and notifications by
-`item_id` (notifications without one go to "Övrigt"); `PostThreadList` is the list (no read filter: unread
-shows only as each row's badge and the sum on the bottom nav; completed posts go under Historik
+`item_id` (notifications without one go to "Övrigt"); `PostThreadList` is the list (no read filter or read/unread
+colouring: unread shows only as each row's badge and the sum on the bottom nav; active rows are
+black, Historik rows grey; completed posts go under Historik
 unless a rating is pending), `PostThreadView` the thread: with one chat,
 the post's notifications are event lines between the messages (`ThreadEventRow`); with several
 chats each person gets a chip and "Händelser" holds the rest. Events on screen are marked read.
