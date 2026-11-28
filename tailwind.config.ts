@@ -55,6 +55,13 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Brand pink: the docked Feedback button (#139). One token so the exact
+        // shade can be changed in one place.
+        "brand-pink": {
+          DEFAULT: "#FF4F8B",
+          hover: "#F03A79",
+          foreground: "#FFFFFF",
+        },
         // PIF type colors
         "pif-offer": {
           DEFAULT: "hsl(var(--pif-offer))",
