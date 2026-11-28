@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { supabase } from "@/integrations/supabase/client";
+import type { Conversation } from "@/types/messaging";
+import type { Notification } from "@/hooks/useNotifications";
+import { describeNotification } from "@/lib/notificationDisplay";
+
+/** Notifications that aren't about any post share this one thread. */
+export const OTHER_THREAD_KEY = "other";
+
+export interface PostThreadItem {
+  id: string;
+  title: string | null;
+  image: string | null;
+  itemType: "offer" | "request" | null;
+  status: string | null;
+  ownerId: string | null;
+}
+
+/** Everything in the inbox about one post: its chats and its notifications. */
+export interface PostThread {
+  key: string;
+  item: PostThreadItem | null;
+  conversations: Conversation[];
+  events: Notification[];
+  lastActivityAt: number;
+  /** Latest message or notification, for the list preview. */
+  lastText: string;
+  unreadMessages: number;
+  unreadEvents: number;
+  unread: number;
+  /** Completed or archived post, or every chat about it closed. */
+  isHistoric: boolean;
+}
+
+const isTerminal = (status: string | null | undefined) => {
+  const s = (status || "").toLowerCase();
+  return s === "completed" || s === "archived";
+};
+
+type ItemMeta = {
+  id: number;
+  title: string | null;
+  images: string[] | null;
+  item_type: string | null;
+  pif_status: string | null;
+  user_id: string | null;
+};
+
+/**
+ * Groups conversations and notifications into one thread per post. Item
+ * details come from one query over every post id involved (public columns
+ * only), so notification-only threads get a title and photo too.
+ */
+export function usePostThreads(
+  conversations: Conversation[],
+  notifications: Notification[],
+  unreadByConversation: Record<string, number>,
+) {
+  const { t } = useTranslation();
+  const [itemMeta, setItemMeta] = useState<Record<string, ItemMeta>>({});
+
+  const itemIds = useMemo(() => {
+    const ids = new Set<string>();
+    conversations.forEach((c) => c.item_id != null && ids.add(String(c.item_id)));
+    notifications.forEach((n) => n.item_id != null && n.item_id !== "" && ids.add(String(n.item_id)));
+    return [...ids].filter((id) => /^\d+$/.test(id)).sort();
+  }, [conversations, notifications]);
+  const itemIdsKey = itemIds.join(",");
+
+  useEffect(() => {
+    const missing = itemIds.filter((id) => !itemMeta[id]);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await (supabase.from("items") as any)
+        .select("id, title, images, item_type, pif_status, user_id")
+        .in("id", missing.map(Number));
+      if (cancelled || error || !data) return;
+      setItemMeta((prev) => {
+        const next = { ...prev };
+        (data as ItemMeta[]).forEach((row) => {
+          next[String(row.id)] = row;
+        });
+        return next;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // itemMeta is read only to skip ids already fetched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemIdsKey]);
+
+  // Status changes (completed, archived) arrive through the conversations'
+  // embedded item; prefer it over the cached row.
+  const threads = useMemo<PostThread[]>(() => {
+    const byKey = new Map<string, PostThread>();
+    const ensure = (key: string): PostThread => {
+      let thread = byKey.get(key);
+      if (!thread) {
+        thread = {
+          key,
+          item: null,
+          conversations: [],
+          events: [],
+          lastActivityAt: 0,
+          lastText: "",
+          unreadMessages: 0,
+          unreadEvents: 0,
+          unread: 0,
+          isHistoric: false,
+        };
+        byKey.set(key, thread);
+      }
+      return thread;
+    };
+    const bump = (thread: PostThread, at: number, text: string) => {
+      if (at >= thread.lastActivityAt) {
+        thread.lastActivityAt = at;
+        thread.lastText = text;
+      }
+    };
+
+    for (const c of conversations) {
+      const key = c.item_id != null ? String(c.item_id) : OTHER_THREAD_KEY;
+      const thread = ensure(key);
+      thread.conversations.push(c);
+      const unread = unreadByConversation[String(c.id)] ?? c.unread_count ?? 0;
+      thread.unreadMessages += unread;
+      bump(thread, new Date(c.updated_at).getTime(), c.last_message_text?.trim() || "");
+    }
+    for (const n of notifications) {
+      const key = n.item_id != null && n.item_id !== "" ? String(n.item_id) : OTHER_THREAD_KEY;
+      const thread = ensure(key);
+      thread.events.push(n);
+      if (!n.is_read) thread.unreadEvents += 1;
+      bump(thread, new Date(n.created_at).getTime(), describeNotification(n, t).title);
+    }
+
+    for (const thread of byKey.values()) {
+      thread.unread = thread.unreadMessages + thread.unreadEvents;
+      thread.events.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      thread.conversations.sort(
+        (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
+      );
+      if (thread.key === OTHER_THREAD_KEY) continue;
+      const meta = itemMeta[thread.key];
+      const embedded = thread.conversations.find((c) => c.item)?.item as any;
+      const fallbackTitle = thread.events.find((e) => e.item_title)?.item_title ?? null;
+      const images: string[] | null = embedded?.images ?? meta?.images ?? null;
+      const type = (meta?.item_type ?? "").toLowerCase();
+      const status = embedded?.status ?? embedded?.pif_status ?? meta?.pif_status ?? null;
+      thread.item = {
+        id: thread.key,
+        title: embedded?.title ?? meta?.title ?? fallbackTitle,
+        image: Array.isArray(images) && images[0] ? images[0] : null,
+        itemType: type === "request" || type === "wish" ? "request" : type ? "offer" : null,
+        status,
+        ownerId: meta?.user_id ?? null,
+      };
+      const allChatsClosed =
+        thread.conversations.length > 0 && thread.conversations.every((c) => !!c.closed_at && !c.reopened_at);
+      thread.isHistoric = isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0);
+    }
+
+    return [...byKey.values()].sort((a, b) => b.lastActivityAt - a.lastActivityAt);
+  }, [conversations, notifications, unreadByConversation, itemMeta, t]);
+
+  return threads;
+}
