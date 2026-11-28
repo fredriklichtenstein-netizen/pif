@@ -13,7 +13,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 0%;
 
-    --primary: 168 100% 41%;
+    --primary: 168.4 100% 42.7%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 165 79% 55%;
@@ -36,7 +36,7 @@
 
     --sidebar-background: 168 100% 98%;
     --sidebar-foreground: 168 100% 20%;
-    --sidebar-primary: 168 100% 41%;
+    --sidebar-primary: 168.4 100% 42.7%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 168 100% 95%;
     --sidebar-accent-foreground: 168 100% 10%;
@@ -71,7 +71,7 @@
     --popover: 168 50% 10%;
     --popover-foreground: 168 20% 95%;
 
-    --primary: 168 100% 41%;
+    --primary: 168.4 100% 42.7%;
     --primary-foreground: 168 50% 10%;
 
     --secondary: 165 79% 30%;
@@ -92,7 +92,7 @@
 
     --sidebar-background: 168 50% 10%;
     --sidebar-foreground: 168 20% 95%;
-    --sidebar-primary: 168 100% 41%;
+    --sidebar-primary: 168.4 100% 42.7%;
     --sidebar-primary-foreground: 168 50% 10%;
     --sidebar-accent: 168 30% 15%;
     --sidebar-accent-foreground: 168 20% 95%;
@@ -166,7 +166,7 @@
   font-family: sans-serif;
   font-weight: bold;
   font-size: 1.5rem;
-  color: #00D1A0;
+  color: #00DAB0;
 }
 
 .pif-logo-icon {
@@ -174,7 +174,7 @@
   display: inline-block;
   width: 32px;
   height: 32px;
-  background-color: #00D1A0;
+  background-color: #00DAB0;
   border-radius: 8px;
   margin-right: 8px;
   display: flex;
@@ -194,7 +194,7 @@
   justify-content: center;
   width: 56px;
   height: 56px;
-  background-color: #00D1A0;
+  background-color: #00DAB0;
   border-radius: 50%;
   color: white;
   overflow: hidden;

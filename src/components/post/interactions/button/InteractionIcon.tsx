@@ -10,7 +10,7 @@ interface InteractionIconProps {
 }
 
 export function InteractionIcon({ type, isActive }: InteractionIconProps) {
-  const ACTIVE_COLOR = "#00D1A0";
+  const ACTIVE_COLOR = "#00DAB0";
   const PASSIVE_COLOR = "#333333";
   const isWishGrant = type === "sparkles";
   // Wishes use the project's amber accent so the "Grant wish" affordance

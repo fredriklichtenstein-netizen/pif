@@ -447,8 +447,8 @@ It is not a second product — no native-only features or UI.
   expects; `capacitor.config.ts` sets `ios.scheme: 'PIF'` for `cap run ios`.
 - **Icons and splash** are generated from `assets/` with `bunx @capacitor/assets generate --ios
   --android` (then `git checkout android/app/src/main/AndroidManifest.xml` — the tool reformats
-  it). The current source is the 512 px web icon upscaled; replace `assets/icon-only.png` with
-  real 1024 px artwork before store submission.
+  it). Since 2026-11-28 the sources are the real vector logo (`brand/`, see its README):
+  full-bleed for iOS, a shrunk foreground on a turquoise background for Android.
 - **Bundled, never a remote URL.** `capacitor.config.ts` must not get a `server.url` (offline
   failure, Apple 4.2). Consequence: inside the app the origin is `capacitor://localhost` (iOS) /
   `https://localhost` (Android), not `pif.today`. Anything keyed on origin needs handling: the
@@ -544,8 +544,7 @@ It is not a second product — no native-only features or UI.
   `JZS9N2HAC8`, automatic signing, `manageAppVersionAndBuildNumber` false). Uses the Apple account
   signed in to Xcode; archives and logs stay in `~/pif-archives`, outside the repo. Before building,
   grep `ios/App/App/public/assets` for the production ref and that the staging ref is absent.
-- Known gaps before store review: Android push (Firebase),
-  real 1024 px icon artwork, Google sign-in on iOS (needs the iOS
+- Known gaps before store review: Android push (Firebase), Google sign-in on iOS (needs the iOS
   OAuth client id). Sign in with Apple is built and live.
 
 ## Pif and wish flows (audit 2026-11-27, Trello #141)

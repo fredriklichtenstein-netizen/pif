@@ -9,8 +9,10 @@
 | Blue      | `#0066CC` | `brand-blue`        |
 | Yellow    | `#FFCC66` | `brand-yellow`      |
 
-Also in `colors.json`. The app's `primary` (`#00D1A0`, tailwind.config.ts) and the
-logo files (`#00DAB0`) are close to, but not exactly, the brand turquoise.
+Also in `colors.json`. The logo files use slightly different values: turquoise `#00DAB0`,
+pink `#FFB0AC`, blue `#004EE3`. Since 2026-11-28 the app's `primary` is the logo's
+turquoise, `#00DAB0` (tailwind.config.ts, `--primary` in src/index.css). Emails and the
+newsletter still use `#00CC99`.
 
 ## Logos (`logo/`)
 
@@ -20,15 +22,25 @@ logo files (`#00DAB0`) are close to, but not exactly, the brand turquoise.
 - `pif-app-icon.svg` / `pif-app-icon-1024.png` — the same logo full-bleed (square corners,
   no transparency), for the App Store / Play Store and `assets/icon-only.png`. The stores
   round the corners themselves.
-- `pif-mark-small.png` — the mark alone, turquoise on transparent (small, ~170 px).
-- `pif-logo-tagline-small.png` — the square logo with "Pay it Forward" (small, ~170 px).
+- `pif-mark.svg` / `pif-mark-2048.png` — the mark alone (P;F), turquoise on transparent.
+- `pif-logo-tagline.svg` / `pif-logo-tagline-2048.png` — the square logo with
+  "Pay it Forward" under it, on transparent.
+  Both cut out of `source/PIF-brand-assets.pdf` (pages 3 and 5) as vectors; the PNGs are
+  2048 px tall.
+
+App icons are generated from these: `assets/icon-only.png` = `pif-app-icon-1024.png`
+(iOS), `assets/icon-foreground.png` = the logo without its background at 58 % in the
+middle of a transparent 1024 px square, on `assets/icon-background.png` (plain `#00DAB0`)
+for Android's adaptive icons, which crop to a circle or rounded square. Regenerate with
+`bunx @capacitor/assets generate --ios --android`, then
+`git checkout android/app/src/main/AndroidManifest.xml`.
 
 Need another size? `pdftocairo -png -r <72 × scale> -singlefile -transp file.ai out`
 renders any .ai/.pdf artboard at any resolution, no Illustrator needed.
 
 ## Source files (`source/`)
 
-- `PIF-work-in-progress-2.pdf` — the 2022 logo sheet from Illustrator (16 A3 pages: the
-  mark, logo variants in all four colours, the wordmark, the "path" illustration). Vector,
-  so any part can be cut out and rendered with `pdftocairo` (`-x/-y/-W/-H` crop, `-r` scale).
-  Same file as "PIF work in progress 2.pdf" in hej@pif.community's Drive.
+- `PIF-brand-assets.pdf` — the logo sheet from Illustrator (8 A3 pages: the mark, logo
+  variants in all four colours, the wordmark, the "path" illustration). Vector, so any part
+  can be cut out and rendered with `pdftocairo` (`-svg`, or `-png` with `-x/-y/-W/-H` crop
+  and `-r` scale). Replaces the earlier "PIF work in progress 2.pdf" (2026-11-28).

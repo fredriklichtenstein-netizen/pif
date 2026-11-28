@@ -104,7 +104,7 @@ export function InteractionButtonWithPopup({
     setShowPopup(true);
   }, [itemId, location.pathname, location.search, shouldAutoOpenSelection]);
 
-  const ACTIVE_COLOR = type === "interest" && itemType === "request" ? "#F59E0B" : "#00D1A0";
+  const ACTIVE_COLOR = type === "interest" && itemType === "request" ? "#F59E0B" : "#00DAB0";
   const PASSIVE_COLOR = "#333333";
 
   // Look up the current selection state for this item so we can render
@@ -137,7 +137,7 @@ export function InteractionButtonWithPopup({
       if (isCurrentSelected) {
         perspectiveLabel = t("interactions.you_are_selected", "Du är vald");
         perspectiveDisabled = true;
-        perspectiveActiveColor = "#00D1A0";
+        perspectiveActiveColor = "#00DAB0";
       }
       // Non-selected users may freely toggle interest until the pif is
       // completed/archived. Single-selection is enforced server-side in

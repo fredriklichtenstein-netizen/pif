@@ -8,7 +8,7 @@
   "handle_links": "preferred",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#1ABFA1",
+  "theme_color": "#00DAB0",
   "orientation": "portrait-primary",
   "categories": ["social", "lifestyle", "utilities"],
   "icons": [
