@@ -532,8 +532,6 @@ export function FeedbackTab() {
 
   return (
     <div
-      ref={panelRef}
-      data-feedback-panel
       // Just above the right end of the bottom bar (MainNav: bottom inset +
       // ~58px pill + a gap), bounded at the top so a tall form scrolls inside
       // the panel on short screens instead of running off the top.
@@ -541,9 +539,15 @@ export function FeedbackTab() {
         right: "max(0.75rem, env(safe-area-inset-right))",
         bottom: "calc(max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem)) + 4.5rem)",
       }}
-      className="fixed top-4 z-50 flex items-end animate-in fade-in slide-in-from-bottom-2 duration-200"
+      // The wrapper spans up to top-4 so the panel's height is bounded; it
+      // lets taps through (pointer-events-none), so tapping the page above the
+      // panel reaches the page and counts as an outside tap.
+      className="pointer-events-none fixed top-4 z-50 flex items-end animate-in fade-in slide-in-from-bottom-2 duration-200"
     >
-      <div className="max-h-full w-[min(360px,calc(100vw-1.5rem))] overflow-y-auto rounded-xl bg-background shadow-lg ring-1 ring-black/10">
+      <div
+        ref={panelRef}
+        data-feedback-panel
+        className="pointer-events-auto max-h-full w-[min(360px,calc(100vw-1.5rem))] overflow-y-auto rounded-xl bg-background shadow-lg ring-1 ring-black/10">
         <div className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">
