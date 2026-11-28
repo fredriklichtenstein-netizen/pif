@@ -8,13 +8,9 @@ import type { PostThread } from "@/hooks/usePostThreads";
 import { OTHER_THREAD_KEY } from "@/hooks/usePostThreads";
 import { resolveDisplayName } from "@/utils/displayName";
 
-export type InboxFilter = "all" | "unread";
-
 interface PostThreadListProps {
   threads: PostThread[];
   activeKey: string | null;
-  filter: InboxFilter;
-  onFilterChange: (filter: InboxFilter) => void;
   onSelect: (key: string) => void;
   onMarkAllRead: () => void;
 }
@@ -23,8 +19,6 @@ interface PostThreadListProps {
 export function PostThreadList({
   threads,
   activeKey,
-  filter,
-  onFilterChange,
   onSelect,
   onMarkAllRead,
 }: PostThreadListProps) {
@@ -34,14 +28,9 @@ export function PostThreadList({
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const totalUnread = threads.reduce((n, th) => n + (th.unread > 0 ? 1 : 0), 0);
-  const visible = filter === "unread" ? threads.filter((th) => th.unread > 0) : threads;
-  const active = filter === "unread" ? visible : visible.filter((th) => !th.isHistoric);
-  const history = filter === "unread" ? [] : visible.filter((th) => th.isHistoric);
-
-  const pill = (on: boolean) =>
-    `px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-      on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
-    }`;
+  // Unread shows only as each row's badge (and the sum on the bottom nav).
+  const active = threads.filter((th) => !th.isHistoric);
+  const history = threads.filter((th) => th.isHistoric);
 
   const subline = (th: PostThread) => {
     const parts: string[] = [];
@@ -126,17 +115,8 @@ export function PostThreadList({
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-background sticky top-0 z-10">
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => onFilterChange("unread")} className={pill(filter === "unread")} aria-pressed={filter === "unread"}>
-            {t("interactions.filter_unread", "Olästa")}
-            <span className="ml-1 opacity-70">({totalUnread})</span>
-          </button>
-          <button type="button" onClick={() => onFilterChange("all")} className={pill(filter === "all")} aria-pressed={filter === "all"}>
-            {t("interactions.filter_all", "Alla")}
-          </button>
-        </div>
-        {totalUnread > 0 && (
+      {totalUnread > 0 && (
+        <div className="flex items-center justify-end px-3 py-2 border-b bg-background sticky top-0 z-10">
           <button
             type="button"
             onClick={onMarkAllRead}
@@ -144,27 +124,16 @@ export function PostThreadList({
           >
             {t("interactions.mark_all_read")}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {active.length === 0 ? (
-        <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-          {filter === "unread" ? (
-            <>
-              <p>{t("messages.inbox_nothing_unread", "Inget oläst.")}</p>
-              <button type="button" onClick={() => onFilterChange("all")} className="mt-2 text-primary hover:underline">
-                {t("messages.inbox_show_all", "Visa alla")}
-              </button>
-            </>
-          ) : (
-            t("messages.active_empty")
-          )}
-        </div>
+        <div className="px-4 py-8 text-center text-sm text-muted-foreground">{t("messages.active_empty")}</div>
       ) : (
         <div className="divide-y">{active.map(renderRow)}</div>
       )}
 
-      {filter === "all" && history.length > 0 && (
+      {history.length > 0 && (
         <div className="border-t mt-2">
           <button
             type="button"

@@ -659,8 +659,6 @@
     "thread_no_events": "Inget har hänt här än.",
     "thread_people_one": "{{count}} person",
     "thread_people_other": "{{count}} personer",
-    "inbox_nothing_unread": "Inget oläst.",
-    "inbox_show_all": "Visa alla",
     "select_thread": "Välj ett inlägg för att se vad som hänt",
     "rating_card_title": "Betygsätt {{name}}",
     "rating_card_hint": "Visas här tills du har lämnat ett betyg.",
