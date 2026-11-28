@@ -32,10 +32,17 @@ newsletter still use `#00CC99`.
 - `pif-icon-round.svg` / `pif-icon-round-1024.png` — the logo in a turquoise circle (built
   from `pif-icon.svg`: the artwork at 85 % on a full circle), e.g. for profile pictures.
 
-App icons are generated from these: `assets/icon-only.png` = `pif-app-icon-1024.png`
-(iOS), `assets/icon-foreground.png` = the logo without its background at 58 % in the
-middle of a transparent 1024 px square, on `assets/icon-background.png` (plain `#00DAB0`)
-for Android's adaptive icons, which crop to a circle or rounded square. Regenerate with
+App icons are generated from these:
+- iOS: `assets/icon-only.png` = `pif-app-icon-1024.png` (full-bleed; iOS rounds the corners).
+- Android: the round logo (`pif-icon-round`), as Fredrik chose 2026-11-28. Legacy and
+  `ic_launcher_round` PNGs are `pif-icon-round-1024.png` resized. The adaptive icon
+  (Android 8+) is `assets/icon-foreground.png` (the artwork at 85 %, transparent) on
+  `assets/icon-background.png` (plain `#00DAB0`); the generated XML insets both by 16.7 %,
+  so on a launcher that crops to a circle it is exactly the round logo. Launchers that use
+  another shape (rounded square) show the same artwork in that shape.
+  After regenerating, put the round PNGs back over `mipmap-*/ic_launcher.png` and
+  `ic_launcher_round.png` (the tool writes them from `icon-only.png`).
+Regenerate with
 `bunx @capacitor/assets generate --ios --android`, then
 `git checkout android/app/src/main/AndroidManifest.xml`.
 
