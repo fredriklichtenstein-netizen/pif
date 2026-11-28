@@ -13,7 +13,11 @@ export interface NotificationDisplay {
  * The words and the target of one notification, as plain text. Used by the
  * inbox (thread list previews and the event lines inside a post's thread).
  */
-export function describeNotification(notif: Notification, t: TFunction): NotificationDisplay {
+export function describeNotification(
+  notif: Notification,
+  t: TFunction,
+  itemType?: "offer" | "request" | null,
+): NotificationDisplay {
   const isInterestReceived = notif.type === "interest_received" || notif.type === "interest";
   const isReceiverSelected =
     notif.type === "receiver_selected" || notif.type === "selection" || notif.type === "helper_selected";
@@ -29,8 +33,9 @@ export function describeNotification(notif: Notification, t: TFunction): Notific
 
   if (isInterestReceived) {
     const name = notif.actor_name || t("someone");
-    title = `${name} ${t("notifications.is_interested_in_your_pif")}${notif.item_title ? ` "${notif.item_title}"` : ""}`;
-    content = t("notifications.review_interest_to_select");
+    const wish = itemType === "request";
+    title = `${name} ${t(wish ? "notifications.wants_to_help_your_wish" : "notifications.is_interested_in_your_pif")}${notif.item_title ? ` "${notif.item_title}"` : ""}`;
+    content = t(wish ? "notifications.review_help_to_select" : "notifications.review_interest_to_select");
     // Land on the post with the receiver-selection popup open.
     ctaUrl = notif.item_id ? `/item/${notif.item_id}?selectReceiver=true` : ctaUrl;
   } else if (isReceiverSelected) {

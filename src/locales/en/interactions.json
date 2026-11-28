@@ -845,6 +845,8 @@
   },
   "notifications": {
     "is_interested_in_your_pif": "is interested in your pif",
+    "wants_to_help_your_wish": "wants to help with your wish",
+    "review_help_to_select": "Open the post to see who wants to help and choose.",
     "review_interest_to_select": "Open the post to view interested users and select a receiver.",
     "review_interest_cta": "Review interest",
     "selected_for_item": "You've been selected as the receiver for \"{{title}}\". Open the conversation to coordinate pickup."

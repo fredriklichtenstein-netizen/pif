@@ -218,7 +218,7 @@ export function PostThreadView({
               {t("messages.thread_no_events", { defaultValue: "Inget har hänt här än." })}
             </p>
           ) : (
-            visibleEvents.map((e) => <ThreadEventRow key={e.id} event={e} />)
+            visibleEvents.map((e) => <ThreadEventRow key={e.id} event={e} itemType={item?.itemType} />)
           )}
         </div>
       ) : (
