@@ -55,6 +55,7 @@ import type { Notification } from "@/hooks/useNotifications";
 import { ThreadEventRow } from "./ThreadEventRow";
 
 const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const SELECTION_EVENT_TYPES = new Set(["receiver_selected", "helper_selected", "selection", "selection_made"]);
 
 const messageDraftKey = (conversationId: string) => `pif:message-draft:${conversationId}`;
 
@@ -348,7 +349,10 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
     { kind: "message"; at: number; message: (typeof messages)[number] } | { kind: "event"; at: number; event: Notification }
   > = [
     ...visibleMessages.map((message) => ({ kind: "message" as const, at: new Date(message.created_at).getTime(), message })),
-    ...events.map((event) => ({ kind: "event" as const, at: new Date(event.created_at).getTime(), event })),
+    // The chat's own system message already says who was chosen.
+    ...events
+      .filter((event) => !SELECTION_EVENT_TYPES.has(event.type))
+      .map((event) => ({ kind: "event" as const, at: new Date(event.created_at).getTime(), event })),
   ].sort((a, b) => a.at - b.at);
 
   const handleSendMessage = async () => {
