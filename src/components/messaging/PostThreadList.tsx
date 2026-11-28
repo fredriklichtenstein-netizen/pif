@@ -52,6 +52,8 @@ export function PostThreadList({
 
   const renderRow = (th: PostThread) => {
     const unread = th.unread > 0;
+    // Active threads are black, past ones (Historik) grey. Unread shows only as the badge.
+    const past = th.isHistoric;
     const isOther = th.key === OTHER_THREAD_KEY;
     const wish = th.item?.itemType === "request";
     return (
@@ -69,7 +71,7 @@ export function PostThreadList({
             src={th.item.image}
             alt=""
             loading="lazy"
-            className={`h-11 w-11 rounded-md object-cover border flex-shrink-0 ${unread ? "" : "opacity-70"}`}
+            className={`h-11 w-11 rounded-md object-cover border flex-shrink-0 ${past ? "opacity-70" : ""}`}
           />
         ) : (
           <div className="h-11 w-11 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
@@ -84,7 +86,7 @@ export function PostThreadList({
         )}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <h4 className={`truncate ${unread ? "font-semibold text-foreground" : "font-medium text-muted-foreground"}`}>
+            <h4 className={`truncate font-medium ${past ? "text-muted-foreground" : "text-foreground"}`}>
               {isOther
                 ? t("messages.thread_other", "Övrigt")
                 : th.item?.title || t("messages.thread_untitled", "Inlägg")}
@@ -98,7 +100,7 @@ export function PostThreadList({
               </span>
             )}
           </div>
-          <p className={`text-sm truncate mt-0.5 ${unread ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+          <p className={`text-sm truncate mt-0.5 ${past ? "text-muted-foreground" : "text-foreground"}`}>
             {th.lastText || t("interactions.no_messages_yet_short")}
           </p>
           <p className="text-xs text-muted-foreground truncate mt-0.5">{subline(th)}</p>
