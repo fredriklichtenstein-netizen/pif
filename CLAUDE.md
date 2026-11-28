@@ -537,7 +537,8 @@ It is not a second product — no native-only features or UI.
   `appstore/skarmdumpar/<version>/<iphone-6.9|ipad-13>/` as JPEG, and `playstore/metadata.md` for
   Google Play. Check lengths and emoji with `python3 scripts/kolla-appstore.py <version> [--play]`.
   Take store screenshots with a demo account on **staging**, not production (2026-11-27 they were
-  taken on production and the demo posts then had to be deleted).
+  taken on production and the demo posts then had to be deleted). The whole process is the
+  `appstore-screenshots` skill (`.claude/skills/appstore-screenshots/SKILL.md`).
 - **TestFlight (decided 2026-11-19):** TestFlight builds are the production build
   (`scripts/native-build.sh production` on `main`), uploaded from Xcode (Any iOS Device → Product
   → Archive → Distribute App → App Store Connect). No side-by-side staging app yet; staging builds
