@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDistanceToNow } from "date-fns";
 import { sv, enUS } from "date-fns/locale";
-import { Bell, ChevronDown, ChevronRight, Gift, Sparkles } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, Gift, Sparkles, Star } from "lucide-react";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import type { PostThread } from "@/hooks/usePostThreads";
 import { OTHER_THREAD_KEY } from "@/hooks/usePostThreads";
@@ -113,6 +113,12 @@ export function PostThreadList({
             {th.lastText || t("interactions.no_messages_yet_short")}
           </p>
           <p className="text-xs text-muted-foreground truncate mt-0.5">{subline(th)}</p>
+          {th.ratingPending && (
+            <p className="text-xs font-medium text-primary mt-1 flex items-center gap-1">
+              <Star className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("messages.thread_rating_pending", "Väntar på ditt betyg")}
+            </p>
+          )}
         </div>
       </button>
     );

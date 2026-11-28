@@ -135,6 +135,7 @@ export function RatingPrompt() {
             );
           }
         }
+        window.dispatchEvent(new CustomEvent("pif:rating-saved"));
         return { ok: true };
       }}
     />

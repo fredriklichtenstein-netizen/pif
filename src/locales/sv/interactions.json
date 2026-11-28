@@ -665,6 +665,7 @@
     "rating_card_title": "Betygsätt {{name}}",
     "rating_card_hint": "Visas här tills du har lämnat ett betyg.",
     "rating_card_cta": "Betygsätt",
+    "thread_rating_pending": "Väntar på ditt betyg",
     "delete_message_failed": "Kunde inte ta bort meddelandet",
     "title": "Meddelanden",
     "loading_conversation": "Laddar konversation...",
