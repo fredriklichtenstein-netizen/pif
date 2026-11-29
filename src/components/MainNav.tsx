@@ -38,7 +38,7 @@ export function MainNav() {
   const displayName = user ? resolveDisplayName(cachedProfile, emailPrefix) : '';
 
   // flex-auto, not flex-1: items share the width by their label's length, so
-  // "Meddelanden" gets the room it needs when the bar is narrowed for the
+  // a longer label gets the room it needs when the bar is narrowed for the
   // feedback button (all five fit at 375 px).
   const itemBase = "flex flex-col items-center justify-center gap-0.5 flex-auto min-w-0 py-1";
   const activeColor = "text-primary";
