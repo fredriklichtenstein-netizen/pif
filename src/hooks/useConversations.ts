@@ -129,8 +129,18 @@ export function useConversations() {
           .order('created_at', { ascending: false });
         const currentUserId = user?.id ?? null;
         const lastByConv = new Map<string, string>();
+        // For the inbox order (#100): newest message received from the other
+        // person, and newest system message shown to me.
+        const receivedAtByConv = new Map<string, string>();
+        const systemAtByConv = new Map<string, string>();
         for (const m of (recentMessages || []) as any[]) {
           const cid = String(m.conversation_id);
+          const forMe = !m.target_user_id || m.target_user_id === currentUserId;
+          if (m.is_system_message) {
+            if (forMe && !systemAtByConv.has(cid)) systemAtByConv.set(cid, m.created_at);
+          } else if (m.sender_id !== currentUserId && !m.deleted_at && !receivedAtByConv.has(cid)) {
+            receivedAtByConv.set(cid, m.created_at);
+          }
           if (lastByConv.has(cid)) continue;
           if (m.target_user_id && m.target_user_id !== currentUserId) continue;
           if (typeof m.content === 'string' && m.content.trim()) {
@@ -158,6 +168,8 @@ export function useConversations() {
               item_id: conv.item_id,
               closed_at: (conv as any).closed_at ?? null,
               last_message_text: latest ?? conv.last_message_text,
+              last_received_message_at: receivedAtByConv.get(String(conv.id)) ?? null,
+              last_system_message_at: systemAtByConv.get(String(conv.id)) ?? null,
               participants,
               item: itemAny ? {
                 id: String(itemAny.id), title: itemAny.title, description: "", category: "",

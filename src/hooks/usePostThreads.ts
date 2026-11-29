@@ -29,6 +29,13 @@ export interface PostThread {
   unreadMessages: number;
   unreadEvents: number;
   unread: number;
+  /**
+   * Inbox order (decided 2026-11-29). Active threads: 1 = has a message from
+   * the other person, 2 = has a comment, 3 = everything else; newest first
+   * within each. Past threads: newest completed (else archived/closed) first.
+   */
+  sortTier: 1 | 2 | 3;
+  sortAt: number;
   /** The viewer still has a rating to give on this post. */
   ratingPending: boolean;
   /** Completed or archived post, or every chat about it closed (never while a rating is pending). */
@@ -40,8 +47,13 @@ const isTerminal = (status: string | null | undefined) => {
   return s === "completed" || s === "archived";
 };
 
+const COMMENT_TYPES = new Set(["post_commented", "comment_reply", "thread_comment"]);
+const time = (v: string | null | undefined) => (v ? new Date(v).getTime() || 0 : 0);
+
 type ItemMeta = {
   id: number;
+  completed_at: string | null;
+  archived_at: string | null;
   title: string | null;
   images: string[] | null;
   item_type: string | null;
@@ -95,7 +107,7 @@ export function usePostThreads(
     let cancelled = false;
     (async () => {
       const { data, error } = await (supabase.from("items") as any)
-        .select("id, title, images, item_type, pif_status, user_id")
+        .select("id, title, images, item_type, pif_status, user_id, completed_at, archived_at")
         .in("id", missing.map(Number));
       if (cancelled || error || !data) return;
       setItemMeta((prev) => {
@@ -132,6 +144,8 @@ export function usePostThreads(
           unread: 0,
           ratingPending: false,
           isHistoric: false,
+          sortTier: 3,
+          sortAt: 0,
         };
         byKey.set(key, thread);
       }
@@ -162,13 +176,42 @@ export function usePostThreads(
       bump(thread, new Date(n.created_at).getTime(), describeNotification(n, t, itemType).title);
     }
 
+    const order = (thread: PostThread) => {
+      const meta = itemMeta[thread.key];
+      if (thread.isHistoric) {
+        const closedAt = Math.max(0, ...thread.conversations.map((c) => time(c.closed_at)));
+        thread.sortAt = time(meta?.completed_at) || time(meta?.archived_at) || closedAt || thread.lastActivityAt;
+        return;
+      }
+      const dmAt = Math.max(0, ...thread.conversations.map((c) => time(c.last_received_message_at)));
+      const commentAt = Math.max(0, ...thread.events.filter((e) => COMMENT_TYPES.has(e.type)).map((e) => time(e.created_at)));
+      if (dmAt) {
+        thread.sortTier = 1;
+        thread.sortAt = dmAt;
+      } else if (commentAt) {
+        thread.sortTier = 2;
+        thread.sortAt = commentAt;
+      } else {
+        thread.sortTier = 3;
+        thread.sortAt =
+          Math.max(
+            0,
+            ...thread.conversations.map((c) => time(c.last_system_message_at)),
+            ...thread.events.map((e) => time(e.created_at)),
+          ) || thread.lastActivityAt;
+      }
+    };
+
     for (const thread of byKey.values()) {
       thread.unread = thread.unreadMessages + thread.unreadEvents;
       thread.events.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
       thread.conversations.sort(
         (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
       );
-      if (thread.key === OTHER_THREAD_KEY) continue;
+      if (thread.key === OTHER_THREAD_KEY) {
+        order(thread);
+        continue;
+      }
       const meta = itemMeta[thread.key];
       const embedded = thread.conversations.find((c) => c.item)?.item as any;
       const fallbackTitle = thread.events.find((e) => e.item_title)?.item_title ?? null;
@@ -188,9 +231,15 @@ export function usePostThreads(
       thread.ratingPending = pendingRatingIds.has(thread.key);
       thread.isHistoric =
         !thread.ratingPending && (isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0));
+      order(thread);
     }
 
-    return [...byKey.values()].sort((a, b) => b.lastActivityAt - a.lastActivityAt);
+    return [...byKey.values()].sort(
+      (a, b) =>
+        Number(a.isHistoric) - Number(b.isHistoric) ||
+        (a.isHistoric ? 0 : a.sortTier - b.sortTier) ||
+        b.sortAt - a.sortAt,
+    );
   }, [conversations, notifications, unreadByConversation, itemMeta, pendingRatingIds, t]);
 
   return threads;
