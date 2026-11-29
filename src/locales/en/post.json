@@ -80,7 +80,10 @@
       "Age": "Age",
       "Height": "Height",
       "Width": "Width",
-      "Depth": "Depth"
+      "Depth": "Depth",
+      "Frame size": "Frame size",
+      "Wheel size": "Wheel size (inches)",
+      "Size": "Size"
     },
     "other_preferences": "Other preferences",
     "preferences_placeholder": "e.g. 'Preferably in red color', 'Must be child-friendly'",

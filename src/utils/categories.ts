@@ -54,41 +54,32 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
 
 // ---------------- Size & measurements config ----------------
 
-// Categories where size/measurements section should be hidden entirely.
-// Mixed buckets and non-physical / size-irrelevant categories.
-const HIDE_SIZE_MEASUREMENTS = new Set<string>([
-  "mixed",
-  "mixed_kids",
-  "books",
-  "food",
-  "music",
-  "games",
-  "art",
-  "electronics",
-  "health",
-  "pets",
-  "household",
-  "kitchen",
-  "hobby",
-  "samlarobjekt",
-  "skonhet_parfym",
-  "smycken_accessoarer",
-  "other",
-]);
-
+// The "Storlek & Mått" section shows for every category (decided by Fredrik
+// 2026-11-29, Trello C10): every post can state size, measurements and weight.
 export function shouldShowSizeMeasurements(category?: string | null): boolean {
-  if (!category) return false;
-  return !HIDE_SIZE_MEASUREMENTS.has(category);
+  return !!category;
 }
 
-// Detailed measurement fields per category (offer side only).
+// Detailed measurement fields per category (offer side only). Categories not
+// listed get DEFAULT_MEASUREMENT_FIELDS; an empty list means none (shoes use
+// the size picker instead).
+const DEFAULT_MEASUREMENT_FIELDS = ["Width", "Depth", "Height"];
+
 export const CATEGORY_MEASUREMENT_FIELDS: Record<string, string[]> = {
   clothing: ["Chest", "Length", "Shoulders", "Sleeves", "Collar"],
   kids_clothing: ["Chest", "Length"],
   kids: ["Age", "Height", "Chest", "Length"],
-  furniture: ["Width", "Depth", "Height"],
-  inredning: ["Width", "Depth", "Height"],
+  shoes: [],
+  bicycle: ["Frame size", "Wheel size"],
+  sports: ["Size", "Length"],
+  toys: ["Age", "Width", "Depth", "Height"],
+  vehicles: ["Length", "Width", "Height"],
 };
+
+export function getMeasurementFields(category?: string | null): string[] {
+  if (!category) return [];
+  return CATEGORY_MEASUREMENT_FIELDS[category] ?? DEFAULT_MEASUREMENT_FIELDS;
+}
 
 // Size preset options per category (used by PostFormSizeSelector).
 const ADULT_CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
