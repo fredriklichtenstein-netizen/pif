@@ -69,7 +69,7 @@ export function FeedbackButton() {
       aria-expanded={open}
       aria-label={t("interactions.feedback.fab_aria")}
       title={t("interactions.feedback.tab_label")}
-      className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-brand-pink text-brand-pink-foreground shadow-[0_6px_24px_rgba(0,0,0,0.18)] transition-colors hover:bg-brand-pink-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-brand-pink text-brand-pink-foreground shadow-sm transition-colors hover:bg-brand-pink-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <Megaphone className="h-[22px] w-[22px]" />
     </button>
