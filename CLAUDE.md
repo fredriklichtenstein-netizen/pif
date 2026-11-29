@@ -255,7 +255,10 @@ The rater gets a lasting "Betygsätt" card at the bottom of the chat until rated
 (`/messages?conversation=`, `?item=`, `?tab=`) still work. Realtime doesn't announce a chat
 created for you (being chosen), so a notification naming an unloaded `conversation_id` refetches
 the conversations once. Notification texts live in
-`src/lib/notificationDisplay.ts`.
+`src/lib/notificationDisplay.ts`. **Order** (Fredrik, 2026-11-29): active threads strictly by type, then
+newest first: 1) a message received from the other person (own messages don't count), 2) a
+comment, 3) anything else (system messages, other notifications). Past threads by `completed_at`,
+else `archived_at`, else when the chat closed.
 
 Feedback screenshots: html2canvas copies a WebGL canvas (Mapbox) as blank unless it was created
 with `preserveDrawingBuffer: true` — all three maps set it; keep it on any new map.
