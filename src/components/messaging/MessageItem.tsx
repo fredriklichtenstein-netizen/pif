@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { MoreVertical, Flag, Trash2 } from "lucide-react";
 import type { Message, Profile } from "@/types/messaging";
 import { UserAvatar } from "./UserAvatar";
+import { splitPhoneNumbers } from "@/lib/phoneLinks";
 import { useProfileSheetStore } from "@/stores/profileSheetStore";
 import {
   DropdownMenu,
@@ -81,7 +82,15 @@ export function MessageItem({
           ? t("messages.message_deleted_placeholder", {
               defaultValue: "Meddelandet har tagits bort",
             })
-          : message.content}
+          : splitPhoneNumbers(message.content ?? "").map((seg, i) =>
+              seg.type === "phone" ? (
+                <a key={i} href={seg.href} className="underline underline-offset-2">
+                  {seg.text}
+                </a>
+              ) : (
+                seg.text
+              ),
+            )}
       </p>
       <div
         className={`text-xs mt-1 ${
