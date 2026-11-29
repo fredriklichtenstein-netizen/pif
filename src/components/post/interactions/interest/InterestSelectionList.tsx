@@ -40,7 +40,7 @@ interface InterestSelectionListProps {
   currentUserId?: string;
   /** When 'request', enables multi-helper selection and the wish-flow copy. */
   itemType?: 'offer' | 'request';
-  /** Told whether the owner has confirmed a handover (MarkGivenAwayDialog hides "outside the app" then). */
+  /** Told whether a handover is confirmed (pif: by the giver; wish: any helper's, either side). MarkGivenAwayDialog hides "outside the app" then. */
   onHandoverStateChange?: (state: { loading: boolean; pifferConfirmed: boolean }) => void;
   setShowPopup: (show: boolean) => void;
 }
@@ -134,9 +134,34 @@ export function InterestSelectionList({
   // but no Välj / Avmarkera (staging test 2026-11-26).
   const postClosed = completion.pifStatus === "completed" || completion.pifStatus === "archived";
 
+  // A wish has no post-level flag: its handovers are per helper, so any
+  // confirmation (by the wisher or a helper) counts (decided 2026-11-29).
+  // The list is paged, so also ask the server (a confirmed helper may not be
+  // on the loaded page). Re-checked whenever the loaded rows change.
+  const [serverWishHandover, setServerWishHandover] = useState<boolean | null>(isWish ? null : false);
+  const rowsConfirmKey = rows.map((r) => `${r.id}:${r.owner_confirmed_at ?? ""}:${r.helper_confirmed_at ?? ""}`).join(",");
   useEffect(() => {
-    onHandoverStateChange?.({ loading: completion.loading, pifferConfirmed: completion.pifferConfirmed });
-  }, [completion.loading, completion.pifferConfirmed, onHandoverStateChange]);
+    if (!isWish || !Number.isFinite(numericItemId)) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error: err } = await (supabase.from("interests") as any)
+        .select("id")
+        .eq("item_id", numericItemId)
+        .or("owner_confirmed_at.not.is.null,helper_confirmed_at.not.is.null")
+        .limit(1);
+      if (!cancelled) setServerWishHandover(err ? false : (data?.length ?? 0) > 0);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isWish, numericItemId, rowsConfirmKey]);
+  const wishHandoverConfirmed =
+    isWish && (!!serverWishHandover || rows.some((r) => !!r.owner_confirmed_at || !!r.helper_confirmed_at));
+  const handoverLoading = completion.loading || (isWish && (loading || serverWishHandover === null));
+  const handoverConfirmed = completion.pifferConfirmed || wishHandoverConfirmed;
+  useEffect(() => {
+    onHandoverStateChange?.({ loading: handoverLoading, pifferConfirmed: handoverConfirmed });
+  }, [handoverLoading, handoverConfirmed, onHandoverStateChange]);
 
   useEffect(() => {
     console.log("[InterestSelectionList] mounted; fetching fresh interest rows", {
