@@ -6,6 +6,7 @@ import { sv, enUS } from "date-fns/locale";
 import { UserMinus, MessageCircle, Sparkles, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
+import { useMyInterestStore } from "@/stores/myInterestStore";
 import { Button } from "@/components/ui/button";
 import { AvatarImage } from "@/components/ui/optimized-image";
 import {
@@ -756,6 +757,10 @@ export function InterestSelectionList({
       }
       window.dispatchEvent(new CustomEvent('pif:conversation-refetch'));
       window.dispatchEvent(new CustomEvent('pif:conversations-refresh'));
+      // The interest button can't learn this from realtime: a DELETE event
+      // carries only the row id, not user_id. Tell it directly.
+      useMyInterestStore.getState().set(String(itemId), false);
+      window.dispatchEvent(new CustomEvent('pif:own-interest-withdrawn', { detail: { itemId: String(itemId) } }));
       setShowPopup(false);
     } catch (e) {
       console.error("[InterestSelectionList] withdraw own offer failed", e);

@@ -109,10 +109,20 @@ export function InteractionButtonWithPopup({
 
   // Look up the current selection state for this item so we can render
   // the correct receiver/fulfiller perspective on the interest button.
-  const { hasSelection, isCurrentSelected } = useItemSelectedReceiver(
+  const { hasSelection, isCurrentSelected, refetch: refetchSelection } = useItemSelectedReceiver(
     type === "interest" ? itemId : undefined,
     currentUserId,
   );
+  // Withdrawn from the list (InterestSelectionList): drop "Du är vald" /
+  // "Uppfyller önskan" without waiting for a reload.
+  useEffect(() => {
+    if (type !== "interest") return;
+    const onWithdrawn = (e: Event) => {
+      if ((e as CustomEvent).detail?.itemId === String(itemId)) void refetchSelection();
+    };
+    window.addEventListener("pif:own-interest-withdrawn", onWithdrawn);
+    return () => window.removeEventListener("pif:own-interest-withdrawn", onWithdrawn);
+  }, [type, itemId, refetchSelection]);
 
   const isWishType = itemType === "request";
   const isInterestType = type === "interest";
