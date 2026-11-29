@@ -279,7 +279,9 @@ export function FeedItemList({
             >
               {isCompleted && !isArchived && (
                 <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-xs font-medium shadow">
-                  {t('feed.completed', 'Genomförd')}
+                  {post?.item_type === 'request'
+                    ? t('feed.completed_wish', 'Uppfylld')
+                    : t('feed.completed_pif', 'Piffad')}
                 </div>
               )}
               {isArchived && (
