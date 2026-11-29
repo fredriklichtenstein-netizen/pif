@@ -119,6 +119,10 @@
     "bio": "Om mig",
     "bio_placeholder": "Berätta kort om dig själv – syns för andra inloggade.",
     "bio_hint": "Syns i din profil för andra som är inloggade. Skriv inte din adress här.",
-    "approximate_location_note": "Ungefärlig plats – exakt adress visas aldrig."
+    "approximate_location_note": "Ungefärlig plats – exakt adress visas aldrig.",
+    "posts_heading": "Inlägg",
+    "posts_empty": "Inga inlägg ännu.",
+    "posts_wish": "Önskan",
+    "posts_show_all": "Visa alla i flödet ({{count}})"
   }
 }

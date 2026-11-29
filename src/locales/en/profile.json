@@ -119,6 +119,10 @@
     "bio": "About me",
     "bio_placeholder": "Tell others a little about yourself – visible to signed-in users.",
     "bio_hint": "Shown on your profile to other signed-in users. Don't write your address here.",
-    "approximate_location_note": "Approximate location – the exact address is never shown."
+    "approximate_location_note": "Approximate location – the exact address is never shown.",
+    "posts_heading": "Posts",
+    "posts_empty": "No posts yet.",
+    "posts_wish": "Wish",
+    "posts_show_all": "See all in the feed ({{count}})"
   }
 }
