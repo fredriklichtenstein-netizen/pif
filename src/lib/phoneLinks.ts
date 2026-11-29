@@ -1,6 +1,7 @@
 /**
  * Finds phone numbers in chat text so they can be tapped to call (Trello #138).
- * Chats only, not comments: comments are public (decided 2026-11-29).
+ * Chats only, not comments: comments are public (decided 2026-11-29). Also the
+ * pickup-details system message, which can carry the giver's shared number.
  *
  * Matches Swedish numbers written with a leading 0 (070-123 45 67, 08-12 34 56)
  * and international ones (+46 70 123 45 67, 0046 70 123 45 67). Single spaces
