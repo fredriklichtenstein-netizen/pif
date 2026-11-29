@@ -28,7 +28,8 @@ interface MarkGivenAwayDialogProps {
  * so post and chat stay one handover. Step 2 (button "Piffad utanför appen"):
  * mark_item_given_away, for a pif given away outside the app; it closes open
  * conversations with a note. Step 2 is hidden once a handover with someone in
- * the app is confirmed, since it would tell that person it went elsewhere.
+ * the app is confirmed (for a wish: any helper's, by either side), since it
+ * would tell that person it went elsewhere.
  */
 export function MarkGivenAwayDialog({ itemId, itemTitle, isWish, itemOwnerId, isOpen, onClose, onSuccess }: MarkGivenAwayDialogProps) {
   const { t } = useTranslation();
@@ -141,9 +142,11 @@ export function MarkGivenAwayDialog({ itemId, itemTitle, isWish, itemOwnerId, is
               </Button>
               {isWish ? (
                 <>
-                  <Button variant="secondary" onClick={() => setStep("outside")}>
-                    {t("ui.mark_outside_wish")}
-                  </Button>
+                  {!handover.loading && !handover.pifferConfirmed && (
+                    <Button variant="secondary" onClick={() => setStep("outside")}>
+                      {t("ui.mark_outside_wish")}
+                    </Button>
+                  )}
                   <Button onClick={() => setStep("close")}>{t("interactions.complete_wish_modal_submit")}</Button>
                 </>
               ) : (
