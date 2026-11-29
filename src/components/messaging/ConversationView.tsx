@@ -711,7 +711,7 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
               {completion.pifStatus === "archived"
                 ? (isRequest ? "Önskan har arkiverats — konversationen är avslutad." : "Piffen har arkiverats — konversationen är avslutad.")
                 : completion.pifStatus === "completed"
-                  ? (isRequest ? "Önskan är uppfylld — konversationen är avslutad." : "Piffen är genomförd — konversationen är avslutad.")
+                  ? (isRequest ? "Önskan är uppfylld — konversationen är avslutad." : "Piffen är piffad — konversationen är avslutad.")
                   : "Den här konversationen är avslutad."}
             </p>
 

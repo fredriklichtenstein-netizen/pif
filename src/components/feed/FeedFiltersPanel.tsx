@@ -321,7 +321,7 @@ export function FeedFiltersPanel({
               <div>
                 <h3 className="text-sm font-semibold">{t("feed.hide_inactive", "Dölj ej aktiva")}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {t("feed.hide_inactive_hint", "Arkiverade och genomförda inlägg")}
+                  {t("feed.hide_inactive_hint", "Arkiverade, piffade och uppfyllda inlägg")}
                 </p>
               </div>
               <Switch
