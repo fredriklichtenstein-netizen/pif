@@ -166,9 +166,16 @@ export function InteractionButtonWithPopup({
   // sees how many saved the post but never who, so there is no list to
   // open -- the owner's save button is a plain, inert counter.
   const ownerViewMode = isOwner && type === "interest";
+  // Someone who has already shown interest (or been chosen) opens the same
+  // list: it shows their own entry and wish note, and withdrawing happens
+  // there, with its own confirmation (Trello #143, 2026-11-29). Before,
+  // the tap withdrew their interest and they could never see their note.
+  const ownInterestViewMode =
+    type === "interest" && !isOwner && !!currentUserId && (isActive || isCurrentSelected);
+  const listViewMode = ownerViewMode || ownInterestViewMode;
 
   const isToggleDisabled =
-    !ownerViewMode &&
+    !listViewMode &&
     ((isOwner && (type === "like" || type === "interest")) ||
       perspectiveDisabled);
 
@@ -200,7 +207,7 @@ export function InteractionButtonWithPopup({
   const handleToggleClick = async (e: React.MouseEvent | React.KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (ownerViewMode) {
+    if (listViewMode) {
       setShowPopup(true);
       // The interest popover (InterestSelectionList) loads its own data.
       return;
@@ -335,10 +342,9 @@ export function InteractionButtonWithPopup({
       <Popover open={showPopup} onOpenChange={setShowPopup}>
         {/* PopoverAnchor, not PopoverTrigger -- positions the popup without
             attaching its own click-to-toggle handler, which would race with
-            handleToggleClick's own setShowPopup(true) below. Only owners
-            ever flip showPopup true (see handleToggleClick/
-            shouldAutoOpenSelection, both isOwner-gated), so this Popover is
-            simply inert for everyone else. */}
+            handleToggleClick's own setShowPopup(true) below. Only owners and
+            people who have shown interest ever flip showPopup true (see
+            listViewMode / shouldAutoOpenSelection). */}
         <PopoverAnchor asChild>
           <div className="flex flex-col items-center">
             {/* Icon toggle */}
