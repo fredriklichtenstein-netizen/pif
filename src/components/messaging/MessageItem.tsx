@@ -36,6 +36,19 @@ interface MessageItemProps {
   onDelete?: (messageId: string) => void | Promise<void>;
 }
 
+/** Chat text with phone numbers as tel: links (messages and the pickup-details system message). */
+function linkPhones(text: string | null | undefined) {
+  return splitPhoneNumbers(text ?? "").map((seg, i) =>
+    seg.type === "phone" ? (
+      <a key={i} href={seg.href} className="underline underline-offset-2">
+        {seg.text}
+      </a>
+    ) : (
+      seg.text
+    ),
+  );
+}
+
 export function MessageItem({
   message,
   isOwnMessage,
@@ -61,7 +74,7 @@ export function MessageItem({
             {t("messages.system_message_label", { defaultValue: "Systemmeddelande" })}
           </div>
           <p className="whitespace-pre-wrap break-words text-sm text-foreground">
-            {message.content}
+            {linkPhones(message.content)}
           </p>
         </div>
       </div>
@@ -82,15 +95,7 @@ export function MessageItem({
           ? t("messages.message_deleted_placeholder", {
               defaultValue: "Meddelandet har tagits bort",
             })
-          : splitPhoneNumbers(message.content ?? "").map((seg, i) =>
-              seg.type === "phone" ? (
-                <a key={i} href={seg.href} className="underline underline-offset-2">
-                  {seg.text}
-                </a>
-              ) : (
-                seg.text
-              ),
-            )}
+          : linkPhones(message.content)}
       </p>
       <div
         className={`text-xs mt-1 ${
