@@ -233,6 +233,21 @@
 }
 
 /* ---------------------------------------------------------------------------
+   Landscape (supported since 2026-11-30, Trello #144). With viewport-fit=cover
+   a phone turned sideways puts the notch / rounded corners over the left or
+   right edge, so pages keep clear of them. Zero everywhere else. The map
+   (.full-bleed-x) runs under them and insets its own controls instead.
+   ------------------------------------------------------------------------ */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.full-bleed-x {
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  margin-right: calc(-1 * env(safe-area-inset-right));
+}
+
+/* ---------------------------------------------------------------------------
    Native app shell (iOS/Android apps only; `native-app` is set in main.tsx).
    The web view runs edge to edge, under the status bar. Pages start below the
    clock and scroll up behind it; the map fills the screen from the very top.

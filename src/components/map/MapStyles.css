@@ -37,6 +37,25 @@
 .map-container .mapboxgl-ctrl-bottom-right {
   bottom: 92px !important;
 }
+/* Landscape: keep them clear of the notch side. */
+.map-container .mapboxgl-ctrl-bottom-left { left: env(safe-area-inset-left); }
+.map-container .mapboxgl-ctrl-bottom-right { right: env(safe-area-inset-right); }
+
+/* Zoom / compass / locate stack (MapContainer). Bottom-left, lifted above the
+   nav and the scale bar. On a phone in landscape (short screen) that lift
+   would push it up under the filter pills, so it moves to the right edge,
+   just above the nav. */
+.map-control-stack {
+  bottom: calc(7rem + 84px);
+  left: max(1rem, env(safe-area-inset-left));
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .map-control-stack {
+    bottom: 92px;
+    left: auto;
+    right: max(1rem, env(safe-area-inset-right));
+  }
+}
 
 /* Loading state for markers */
 .marker-loading {
