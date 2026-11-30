@@ -456,8 +456,17 @@ It is not a second product — no native-only features or UI.
     URL scheme in `Info.plist`, and in Supabase's Google "additional client ids".
   - Privacy policy names Apple (sections 1 and 3; approved by Fredrik and live 2026-11-19).
     Still to do before release: Apple's
-    private-relay email service must list our sending domain or mail to "Hide My Email"
-    addresses bounces; account deletion should revoke the Apple token.
+    private-relay email service must list our sending domains (pif.today, send.pif.today,
+    news.pif.today, send.news.pif.today) or mail to "Hide My Email" addresses bounces.
+  - **Apple token revocation (5.1.1(v), staging 2026-11-30):** after an Apple sign-in the app
+    sends the sheet's authorization code to edge function `apple-token`, which swaps it for a
+    refresh token (checked against the account's Apple `sub`) and stores it in `apple_tokens`
+    (server-only: RLS, no grants; cascades with the account). `delete-account` reads it before
+    deleting and revokes it after a successful deletion; Apple failures never block a deletion
+    and show as `apple_revoke` warnings in its logs. `apple.ts` is copied into both function
+    folders (keep identical). Needs secrets `APPLE_SIGNIN_KEY_P8` / `APPLE_SIGNIN_KEY_ID` (a
+    "Sign in with Apple" key, not the APNs key); without them both just skip. Accounts that
+    signed in with Apple before this have no stored token until their next Apple sign-in.
 - The Xcode project carries `DEVELOPMENT_TEAM = JZS9N2HAC8`, so signing needs no manual step.
 - **Xcode target/scheme is `PIF`** (renamed from Capacitor's `App` 2026-11-26; the product is
   `PIF.app`). The folder `ios/App` and `App.xcodeproj` keep Capacitor's names, which its CLI
