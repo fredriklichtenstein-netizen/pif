@@ -16,17 +16,16 @@ export interface Announcement {
   action_label_en: string | null;
 }
 
-// A NULL watermark means "never seen any announcement" — covers brand-new
-// signups (handle_new_user() only sets `id`, leaving this column NULL). Cap
-// their welcome catch-up to the most recent few rather than the full
-// historical backlog.
-const NEW_USER_ANNOUNCEMENT_CAP = 3;
+// The popup is a carousel of at most this many features (one per slide): the
+// newest unseen ones, shown oldest first. Applies to everyone -- a NULL
+// watermark (never seen any; brand-new signups) and someone who has missed
+// several batches alike. Older unseen ones are skipped, not queued.
+const ANNOUNCEMENT_CAP = 3;
 
 /**
- * Fetches announcements the user hasn't seen yet, oldest first. A brand-new
- * user (no watermark yet) gets at most the `NEW_USER_ANNOUNCEMENT_CAP` most
- * recent published announcements as a welcome catch-up; everyone else gets
- * everything published since their last-seen watermark, uncapped. `dismiss`
+ * Fetches the announcements the user hasn't seen yet: the `ANNOUNCEMENT_CAP`
+ * newest, oldest first. A brand-new user (no watermark yet) gets the newest
+ * published ones as a welcome catch-up. `dismiss`
  * bumps the watermark (profiles.last_seen_announcement_at) so the same
  * batch never shows again — only newly published announcements will
  * trigger the popup next time.
@@ -53,7 +52,7 @@ export function useAnnouncements() {
             .select("id, title_sv, title_en, body_sv, body_en, published_at, action_url, action_label_sv, action_label_en")
             .order("published_at", { ascending: false })
             .order("id", { ascending: false })
-            .limit(NEW_USER_ANNOUNCEMENT_CAP);
+            .limit(ANNOUNCEMENT_CAP);
 
           if (!cancelled && !error && data) {
             setAnnouncements((data as Announcement[]).slice().reverse());
@@ -65,13 +64,14 @@ export function useAnnouncements() {
           .from("feature_announcements")
           .select("id, title_sv, title_en, body_sv, body_en, published_at, action_url, action_label_sv, action_label_en")
           .gt("published_at", watermark)
-          // Announcements published together share published_at; keep them
-          // in the order they were written.
-          .order("published_at", { ascending: true })
-          .order("id", { ascending: true });
+          // Newest first to take the cap, then reversed: announcements
+          // published together share published_at and keep their id order.
+          .order("published_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(ANNOUNCEMENT_CAP);
 
         if (!cancelled && !error && data) {
-          setAnnouncements(data as Announcement[]);
+          setAnnouncements((data as Announcement[]).slice().reverse());
         }
       } catch {
         /* silent — a missed announcement is not worth surfacing an error for */
