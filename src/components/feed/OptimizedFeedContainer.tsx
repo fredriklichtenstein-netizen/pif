@@ -1,6 +1,7 @@
 
 import { useMemo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { FeedProfileHeader } from './FeedProfileHeader';
 import { useOptimizedFeed } from '@/hooks/feed/useOptimizedFeed';
 import { FeedItemList } from './FeedItemList';
@@ -9,6 +10,9 @@ import { FeedEmptyState } from './FeedEmptyState';
 import { DemoModeBanner } from './DemoModeBanner';
 import { DEFAULT_DISTANCE, FeedFiltersPanel, type PostScope } from './FeedFiltersPanel';
 import { FeedActiveFilterChips, type ActiveFilterChip } from './FeedActiveFilterChips';
+import { FeedSearchField } from './FeedSearchField';
+import { FeedUserResults } from './FeedUserResults';
+import { useFeedSearch } from '@/hooks/feed/useFeedSearch';
 
 
 import { usePerformanceMonitor } from '@/hooks/feed/usePerformanceMonitor';
@@ -230,6 +234,31 @@ function OptimizedFeedBody({
   const { posts, fadingIds, restoringIds, isLoading, isLoadingMore, error, hasMore, loadMore, refresh } =
     useOptimizedFeed({ includeInactive });
 
+  // Feed search (Trello #129). Kept for the session, like sort, so coming
+  // back from a post or a profile shows the same results.
+  const [searchText, setSearchTextState] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('pif-feed-search') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const setSearchText = useCallback((value: string) => {
+    setSearchTextState(value);
+    try {
+      if (value) sessionStorage.setItem('pif-feed-search', value);
+      else sessionStorage.removeItem('pif-feed-search');
+    } catch {
+      // Private mode: search just isn't remembered.
+    }
+  }, []);
+  const search = useFeedSearch(showDrafts ? '' : searchText, includeInactive);
+  const searchQueryClient = useQueryClient();
+  // A link to a post (?post=) must find it in the feed, not in old results.
+  useEffect(() => {
+    if (targetPostId) setSearchText('');
+  }, [targetPostId, setSearchText]);
+
   // True all/pifs/wishes counts, independent of how many pages have been
   // paginated in locally — see useFeedTypeCounts.
   const { counts: feedTypeCounts } = useFeedTypeCounts(
@@ -292,7 +321,12 @@ function OptimizedFeedBody({
     }
   }, [userLocation, startTracking, toast, t]);
 
-  const memoizedPosts = useMemo(() => posts, [posts]);
+  // While searching, the server's matches replace the paged feed; every
+  // filter below still applies to them.
+  const memoizedPosts = useMemo(
+    () => (search.active ? search.posts : posts),
+    [search.active, search.posts, posts],
+  );
 
   const { filteredPosts, selectedDistance, setSelectedDistance } =
     useDistanceFiltering({ posts: memoizedPosts as Post[], userLocation });
@@ -546,6 +580,7 @@ function OptimizedFeedBody({
 
   const filtersPanel = (
     <div className="space-y-2">
+      {!showDrafts && <FeedSearchField value={searchText} onChange={setSearchText} />}
       <div className="flex items-center gap-2">
         <FeedFiltersPanel
           posts={filteredPosts}
@@ -595,6 +630,49 @@ function OptimizedFeedBody({
   let content: ReactNode;
   if (showDrafts) {
     content = <DraftsList />;
+  } else if (search.active) {
+    content = (
+      <>
+        <FeedUserResults users={search.users} />
+        {search.error ? (
+          <FeedErrorState
+            errorMessage={search.error.message || t('interactions.error_label')}
+            onRetry={() => setSearchText(searchText)}
+          />
+        ) : search.pending && sortedPosts.length === 0 ? (
+          <div role="status" aria-busy="true" aria-label={t('feed.search_searching', 'Söker…')}>
+            <FeedSkeleton count={2} />
+          </div>
+        ) : sortedPosts.length === 0 ? (
+          <div className="rounded-lg border bg-muted/30 p-6 text-center">
+            <p className="font-medium">
+              {t('feed.search_no_posts', { query: searchText.trim(), defaultValue: 'Inga inlägg matchar "{{query}}"' })}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {filterChips.length > 0
+                ? t('feed.search_no_posts_filters', 'Testa att ta bort ett filter, eller sök på något annat.')
+                : t('feed.search_no_posts_hint', 'Testa ett annat ord.')}
+            </p>
+          </div>
+        ) : (
+          <section role="feed" aria-label={t('feed.search_results', 'Sökresultat')}>
+            <h2 className="mb-2 text-sm font-semibold">
+              {t('feed.search_post_count', { count: sortedPosts.length, defaultValue: '{{count}} inlägg' })}
+            </h2>
+            <FeedItemList
+              posts={sortedPosts}
+              fadingIds={fadingIds}
+              restoringIds={restoringIds}
+              selectedCategories={selectedCategories}
+              clearFilters={handleClearAll}
+              viewMode="all"
+              isLoading={false}
+              onItemOperationSuccess={() => searchQueryClient.invalidateQueries({ queryKey: ['feed-search'] })}
+            />
+          </section>
+        )}
+      </>
+    );
   } else if (isLoading && posts.length === 0) {
     content = (
       <div role="status" aria-label={t('interactions.loading_feed')} aria-busy="true">
