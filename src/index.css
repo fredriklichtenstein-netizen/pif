@@ -246,6 +246,18 @@ body {
   margin-left: calc(-1 * env(safe-area-inset-left));
   margin-right: calc(-1 * env(safe-area-inset-right));
 }
+/* iOS zooms the page into any focused field with text under 16 px, and doesn't
+   always zoom back out. Inputs drop to 14 px from the md breakpoint
+   (md:text-sm), which a phone on its side and an iPad pass, so on touch
+   screens they stay at 16 px (seen in landscape 2026-11-30). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* The X that closes a chat in the landscape split view (below). */
 .inbox-close-icon {
   display: none;
