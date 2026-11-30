@@ -246,43 +246,84 @@ body {
   margin-left: calc(-1 * env(safe-area-inset-left));
   margin-right: calc(-1 * env(safe-area-inset-right));
 }
-/* A phone on its side is wide enough for the inbox's split view but only
-   ~390 px tall: in the 70dvh pane, under the post and person headers, the
-   messages got almost no room and the nav covered the input. There the inbox
-   shows one pane at a time instead (decided by Fredrik 2026-11-30). */
+/* The X that closes a chat in the landscape split view (below). */
+.inbox-close-icon {
+  display: none;
+}
+
+/* A phone on its side: ~390 px tall. The inbox keeps its split view (list
+   left, chat right; decided by Fredrik 2026-11-30). While a chat is open the
+   inbox covers the screen, nav included, so the chat gets the full height;
+   the X closes the chat and brings the nav back. The chat's header rows,
+   handover banner and input are compacted so the messages get room. */
 @media (orientation: landscape) and (max-height: 500px) {
-  /* One pane at a time, like a phone held upright: the list full width, and a
-     tapped thread full width above the bottom nav (which stays). */
   .inbox-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) !important;
+    gap: 0.75rem;
+  }
+  .inbox-list-pane,
+  .inbox-thread-pane {
+    grid-column: auto !important;
+    /* Below the "Inkorg" heading, above the nav. */
+    height: calc(100dvh - 9.5rem) !important;
+    max-height: none !important;
   }
   .inbox-list-pane {
-    grid-column: auto !important;
-    max-height: none !important;
-  }
-  .inbox-list-pane-hidden,
-  .inbox-thread-empty {
-    display: none !important;
+    display: block !important;
+    overflow-y: auto !important;
   }
   .inbox-thread-pane {
+    display: flex !important;
+  }
+  .inbox-grid-open {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    grid-column: auto !important;
-    height: auto !important;
-    max-height: none !important;
-    border: 0;
-    border-radius: 0;
+    inset: 0;
+    z-index: 60;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.5rem;
     background: hsl(var(--background));
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-    /* Clears the floating nav pill (its height + its bottom offset). */
-    padding-bottom: calc(max(0.75rem, env(safe-area-inset-bottom) - 0.75rem) + 4.5rem);
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+      max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  }
+  .inbox-grid-open > .inbox-list-pane,
+  .inbox-grid-open > .inbox-thread-pane {
+    height: 100% !important;
   }
   .inbox-thread-back {
     display: inline-flex !important;
+  }
+  .inbox-back-icon {
+    display: none;
+  }
+  .inbox-close-icon {
+    display: block;
+  }
+
+  /* Compact chat */
+  .thread-post-header,
+  .thread-person-header {
+    padding: 0.25rem 0.75rem !important;
+  }
+  .thread-post-header img,
+  .thread-post-header > div.h-10,
+  .thread-person-header .h-10 {
+    height: 2rem !important;
+    width: 2rem !important;
+  }
+  .thread-messages {
+    padding: 0.5rem 0.75rem !important;
+  }
+  .thread-banner {
+    padding: 0.375rem 0.75rem !important;
+  }
+  .thread-banner button.w-full {
+    height: 2rem;
+  }
+  .thread-input > div {
+    padding: 0.375rem 0.5rem !important;
+  }
+  .thread-input textarea {
+    min-height: 2.5rem !important;
   }
 }
 

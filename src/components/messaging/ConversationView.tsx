@@ -510,7 +510,7 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Conversation header */}
-      <div className="border-b p-3 bg-background flex-shrink-0">
+      <div className="thread-person-header border-b p-3 bg-background flex-shrink-0">
         <div className="flex items-center gap-3">
           {onBack && !embedded && (
             <Button
@@ -624,7 +624,7 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
       </div>
 
       {/* Scrollable message list */}
-      <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+      <div ref={messagesContainerRef} className="thread-messages flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         {messagesLoading ? (
           <div className="flex justify-center items-center h-32">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -700,7 +700,7 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
       )}
 
       {/* Message input OR read-only status */}
-      <div className="flex-shrink-0">
+      <div className="thread-input flex-shrink-0">
         {isBlockedConversation ? (
           <div className="border-t bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">
             {t("blocking.chat_blocked")}
