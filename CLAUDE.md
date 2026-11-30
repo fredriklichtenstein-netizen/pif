@@ -541,7 +541,14 @@ It is not a second product — no native-only features or UI.
   a Mac with Xcode / Android Studio. `ios/` and `android/` are committed; the copied web bundle
   inside them is gitignored. On the Mac: `bun install`, `scripts/native-build.sh staging`, then
   `bunx cap open ios` / `bunx cap open android`. Re-run the script after every web or plugin
-  change. Both are portrait-only on phones.
+  change. Both rotate freely, phones included (since 2026-11-30, Trello #144).
+- **Landscape (since 2026-11-30):** the PWA manifest (`orientation: any`), iOS `Info.plist` and
+  Android manifest all allow it. Short landscape is `(orientation: landscape) and (max-height:
+  500px)`: there the map's zoom stack moves to the right edge, dialogs cap at the screen height and
+  scroll, and the inbox is a split view whose open chat covers the nav (an X closes it) with
+  compact header rows. Pages pad by the left/right safe-area insets (the notch side). On touch
+  screens text fields stay at 16 px, because iOS zooms into any field under 16 px and the
+  `md:text-sm` inputs pass md on a sideways phone or an iPad.
 - **No Simulator.app in Xcode 27.** The simulator window is DeviceHub,
   `/Applications/Xcode.app/Contents/Applications/DeviceHub.app` — open or grant that app (e.g.
   for computer use), not "Simulator". `xcrun simctl` works as before: `simctl io <id> screenshot`,
