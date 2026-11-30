@@ -254,10 +254,10 @@ const Messages = () => {
             <p className="text-sm text-muted-foreground">{t("messages.no_conversations_description")}</p>
           </div>
         ) : (
-          <div className="inbox-grid grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className={`inbox-grid grid grid-cols-1 md:grid-cols-3 gap-4 ${activeThread ? "inbox-grid-open" : ""}`}>
             <div
               className={`inbox-list-pane md:col-span-1 border rounded-lg overflow-hidden md:max-h-70dvh ${
-                activeThread ? "inbox-list-pane-hidden hidden md:block" : ""
+                activeThread ? "hidden md:block" : ""
               }`}
             >
               <PostThreadList
@@ -272,7 +272,7 @@ const Messages = () => {
             </div>
             <div
               className={`md:col-span-2 border rounded-lg overflow-hidden flex flex-col h-70dvh max-h-70dvh min-h-0 ${
-                activeThread ? "inbox-thread-pane" : "inbox-thread-empty hidden md:flex"
+                activeThread ? "inbox-thread-pane" : "inbox-thread-pane hidden md:flex"
               }`}
             >
               {activeThread ? (

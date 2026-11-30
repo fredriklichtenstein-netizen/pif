@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Bell, Gift, Sparkles } from "lucide-react";
+import { ArrowLeft, Bell, Gift, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import type { PostThread } from "@/hooks/usePostThreads";
@@ -133,7 +133,7 @@ export function PostThreadView({
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* The post */}
-      <div className="border-b p-3 bg-background flex-shrink-0 flex items-center gap-3">
+      <div className="thread-post-header border-b p-3 bg-background flex-shrink-0 flex items-center gap-3">
         <Button
           type="button"
           variant="ghost"
@@ -142,7 +142,9 @@ export function PostThreadView({
           onClick={onBack}
           aria-label={t("common.back", { defaultValue: "Tillbaka" })}
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="inbox-back-icon h-5 w-5" />
+          {/* Landscape split view: closes the chat (the list stays beside it). */}
+          <X className="inbox-close-icon h-5 w-5" />
         </Button>
         {thread.key === OTHER_THREAD_KEY ? (
           <>

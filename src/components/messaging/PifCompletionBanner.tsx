@@ -117,7 +117,7 @@ export function PifCompletionBanner({
     // Wish: this helper's part is done; the wish itself stays open until the
     // wisher closes it (other helpers may still be on their way).
     return (
-      <div className="border-t bg-emerald-50 px-4 py-3 space-y-2 text-center text-sm text-emerald-800">
+      <div className="thread-banner border-t bg-emerald-50 px-4 py-3 space-y-2 text-center text-sm text-emerald-800">
         <div className="font-medium flex items-center justify-center gap-2">
           <PartyPopper className="h-4 w-4" />
           Ni har båda bekräftat att önskan är uppfylld! 🎉
@@ -135,7 +135,7 @@ export function PifCompletionBanner({
 
   if (bothDone) {
     return (
-      <div className="border-t bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-800 flex items-center justify-center gap-2">
+      <div className="thread-banner border-t bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-800 flex items-center justify-center gap-2">
         <PartyPopper className="h-4 w-4" />
         {pick("Piffen är genomförd! 🎉", "Önskan är uppfylld! 🎉")}
       </div>
@@ -147,7 +147,7 @@ export function PifCompletionBanner({
     // Piffer can always undo before completion (handled at RPC level).
     const canUndo = confirmed && !!onUndo;
     return (
-      <div className="border-t bg-muted/40 px-4 py-3 space-y-2">
+      <div className="thread-banner border-t bg-muted/40 px-4 py-3 space-y-2">
         <Button
           type="button"
           size="sm"
@@ -212,7 +212,7 @@ export function PifCompletionBanner({
   // Receiver may only undo BEFORE the piffer has confirmed handoff.
   const canUndo = confirmed && !pifferConfirmed && !!onUndo;
   return (
-    <div className="border-t bg-muted/40 px-4 py-3 space-y-2">
+    <div className="thread-banner border-t bg-muted/40 px-4 py-3 space-y-2">
       <Button
         type="button"
         size="sm"
