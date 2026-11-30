@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { appleConfigured, revokeRefreshToken } from "./apple.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -181,6 +182,27 @@ serve(async (req) => {
       );
     }
 
+    // Sign in with Apple: read the stored refresh token now (the row goes
+    // with the account) and revoke it once the account is gone, as App Store
+    // guideline 5.1.1(v) requires. Never blocks the deletion: a failure is
+    // logged ("apple_revoke") for a manual follow-up.
+    const hasApple = (userData.user.identities ?? []).some((i: any) => i.provider === "apple");
+    let appleToken: string | null = null;
+    if (hasApple) {
+      const { data: tokenRow, error: tokenErr } = await admin
+        .from("apple_tokens")
+        .select("refresh_token")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (tokenErr) {
+        warnings.push({ stage: "apple_revoke", user_id: userId, error: tokenErr.message });
+      }
+      appleToken = tokenRow?.refresh_token ?? null;
+      if (!appleToken && !tokenErr) {
+        warnings.push({ stage: "apple_revoke", user_id: userId, note: "no stored Apple token" });
+      }
+    }
+
     // Now delete the account (cascades DB rows). Deliberately called via
     // userClient (the caller's own JWT), NOT admin/service-role -- so
     // auth.uid() is populated inside delete_own_account() and the function
@@ -210,6 +232,23 @@ serve(async (req) => {
         storage: storageCounts,
         warnings,
       });
+    }
+
+    if (appleToken) {
+      if (!appleConfigured()) {
+        warnings.push({ stage: "apple_revoke", user_id: userId, note: "APPLE_SIGNIN_KEY_* not set" });
+      } else {
+        try {
+          await revokeRefreshToken(appleToken);
+          console.log("[delete-account] apple token revoked", { user_id: userId });
+        } catch (err) {
+          warnings.push({
+            stage: "apple_revoke",
+            user_id: userId,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
     }
 
     if (warnings.length > 0) {
