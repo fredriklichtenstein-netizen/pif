@@ -45,6 +45,17 @@
     "active_filters": "Active filters",
     "remove_filter": "Remove filter: {{label}}",
     "clear_all_filters": "Clear all",
-    "within_km": "Within {{km}} km"
+    "within_km": "Within {{km}} km",
+    "search_placeholder": "Search posts or people",
+    "search_label": "Search the feed",
+    "search_clear": "Clear search",
+    "search_people": "People",
+    "search_searching": "Searching…",
+    "search_no_posts": "No posts match \"{{query}}\"",
+    "search_no_posts_filters": "Try removing a filter, or search for something else.",
+    "search_no_posts_hint": "Try another word.",
+    "search_results": "Search results",
+    "search_post_count_one": "{{count}} post",
+    "search_post_count_other": "{{count}} posts"
   }
 }

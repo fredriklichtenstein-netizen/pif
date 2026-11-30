@@ -1,5 +1,6 @@
 
 import { getProfilePublicColumns, getProfileEmbedColumns } from "@/services/profile/publicColumns";
+import { orFiltersFor } from '@/lib/searchTerms';
 import { supabase } from "@/integrations/supabase/client";
 import { withRetry, DatabaseError } from "./connection";
 import { monitorQuery } from "./monitor";
@@ -20,6 +21,9 @@ export class OptimizedQueries {
     includeInactive?: boolean;
     /** One specific item, whatever its status (ignores includeInactive). */
     itemId?: number;
+    /** Feed search: every word must appear in the title or description
+     *  (already split and sanitised by searchTerms()). */
+    searchTerms?: string[];
     /**
      * Reactive auth state from the caller (e.g. useAuthStore), not a fresh
      * supabase.auth.getSession() call made here. This function fires from
@@ -73,6 +77,11 @@ export class OptimizedQueries {
 
         if (options.categories?.length) {
           query = query.in('category', options.categories);
+        }
+
+        // One `or` per word; PostgREST ANDs repeated filters.
+        for (const filter of orFiltersFor(options.searchTerms ?? [], ['title', 'description'])) {
+          query = query.or(filter);
         }
 
         if (options.userId) {

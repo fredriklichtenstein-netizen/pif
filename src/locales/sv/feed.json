@@ -45,6 +45,17 @@
     "active_filters": "Aktiva filter",
     "remove_filter": "Ta bort filter: {{label}}",
     "clear_all_filters": "Rensa alla",
-    "within_km": "Inom {{km}} km"
+    "within_km": "Inom {{km}} km",
+    "search_placeholder": "Sök inlägg eller personer",
+    "search_label": "Sök i flödet",
+    "search_clear": "Rensa sökningen",
+    "search_people": "Personer",
+    "search_searching": "Söker…",
+    "search_no_posts": "Inga inlägg matchar \"{{query}}\"",
+    "search_no_posts_filters": "Testa att ta bort ett filter, eller sök på något annat.",
+    "search_no_posts_hint": "Testa ett annat ord.",
+    "search_results": "Sökresultat",
+    "search_post_count_one": "{{count}} inlägg",
+    "search_post_count_other": "{{count}} inlägg"
   }
 }
