@@ -147,7 +147,7 @@ export default function Map() {
   }
 
   return (
-    <div className="min-h-screen-dvh bg-background native-full-bleed">
+    <div className="min-h-screen-dvh bg-background native-full-bleed full-bleed-x">
       <MainHeader />
       <Separator />
       {/* Full screen height: the map runs under the floating bottom nav (and,

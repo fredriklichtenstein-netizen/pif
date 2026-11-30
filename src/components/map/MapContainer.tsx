@@ -239,7 +239,7 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
               starts at the viewport top and uses a safe-area-aware top
               padding so pills sit below the notch while the map remains
               visible behind the status bar. */}
-          <div className="absolute top-0 left-0 right-0 z-20 flex items-start gap-2 pointer-events-none pt-[max(1rem,env(safe-area-inset-top))] px-4">
+          <div className="absolute top-0 left-0 right-0 z-20 flex items-start gap-2 pointer-events-none pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
             <div className="pointer-events-auto flex items-center gap-1 bg-background rounded-lg shadow-md p-1">
               <Button
                 variant="ghost"
@@ -336,7 +336,7 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
               Mapbox's native NavigationControl, whose zoom buttons were
               reported broken (click had no effect, cause unreachable
               without a live device repro). */}
-          <div className="absolute bottom-[calc(7rem+84px)] left-4 flex flex-col gap-2 z-10">
+          <div className="map-control-stack absolute flex flex-col gap-2 z-10">
             <Button
               onClick={guarded(() => map.zoomIn())}
               className="bg-white hover:bg-gray-100 text-gray-800 cursor-pointer"
