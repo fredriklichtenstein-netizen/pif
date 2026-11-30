@@ -246,6 +246,26 @@ body {
   margin-left: calc(-1 * env(safe-area-inset-left));
   margin-right: calc(-1 * env(safe-area-inset-right));
 }
+/* A phone on its side is wide enough for the inbox's split view but only
+   ~390 px tall: in the 70dvh pane, under the post and person headers, the
+   messages got almost no room and the nav covered the input. There an open
+   thread takes the whole screen, over the nav, with its back button shown. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inbox-thread-pane {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    background: hsl(var(--background));
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .inbox-thread-back {
+    display: inline-flex !important;
+  }
+}
 
 /* ---------------------------------------------------------------------------
    Native app shell (iOS/Android apps only; `native-app` is set in main.tsx).
