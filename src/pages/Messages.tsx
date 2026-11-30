@@ -272,7 +272,7 @@ const Messages = () => {
             </div>
             <div
               className={`md:col-span-2 border rounded-lg overflow-hidden flex flex-col h-70dvh max-h-70dvh min-h-0 ${
-                activeThread ? "" : "hidden md:flex"
+                activeThread ? "inbox-thread-pane" : "hidden md:flex"
               }`}
             >
               {activeThread ? (

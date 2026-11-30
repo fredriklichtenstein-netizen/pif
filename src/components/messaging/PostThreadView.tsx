@@ -138,7 +138,7 @@ export function PostThreadView({
           type="button"
           variant="ghost"
           size="icon"
-          className="md:hidden h-9 w-9 -ml-1"
+          className="inbox-thread-back md:hidden h-9 w-9 -ml-1"
           onClick={onBack}
           aria-label={t("common.back", { defaultValue: "Tillbaka" })}
         >
