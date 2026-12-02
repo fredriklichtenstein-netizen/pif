@@ -80,7 +80,10 @@
       "Age": "Ålder",
       "Height": "Höjd",
       "Width": "Bredd",
-      "Depth": "Djup"
+      "Depth": "Djup",
+      "Frame size": "Ramstorlek",
+      "Wheel size": "Hjulstorlek (tum)",
+      "Size": "Storlek"
     },
     "other_preferences": "Övriga preferenser",
     "preferences_placeholder": "t.ex. 'Helst i röd färg', 'Måste vara barnvänlig'",

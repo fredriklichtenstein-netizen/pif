@@ -11,7 +11,7 @@ import { resolveDisplayName } from "@/utils/displayName";
 import { UserAvatar } from "./UserAvatar";
 import { useProfileSheetStore } from "@/stores/profileSheetStore";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MoreVertical, Flag, RotateCcw, Archive, UserMinus } from "lucide-react";
+import { ArrowLeft, MoreVertical, Flag, RotateCcw, Archive, UserMinus, Star } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,17 +51,24 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { safeGetItem, safeSetItem, safeRemoveItem } from "@/utils/safeStorage";
 import { feedPostPath } from "@/lib/feedLinks";
+import type { Notification } from "@/hooks/useNotifications";
+import { ThreadEventRow } from "./ThreadEventRow";
 
 const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const SELECTION_EVENT_TYPES = new Set(["receiver_selected", "helper_selected", "selection", "selection_made"]);
 
 const messageDraftKey = (conversationId: string) => `pif:message-draft:${conversationId}`;
 
 interface ConversationViewProps {
   conversationId: string;
   onBack?: () => void;
+  /** Notifications about this post, shown as event lines between the messages. */
+  events?: Notification[];
+  /** Inside a post's thread: the thread shows the post, so the header shows only the person. */
+  embedded?: boolean;
 }
 
-export function ConversationView({ conversationId, onBack }: ConversationViewProps) {
+export function ConversationView({ conversationId, onBack, events = [], embedded = false }: ConversationViewProps) {
   const { session } = useAuth();
   const currentUserId = session?.user?.id;
   const navigate = useNavigate();
@@ -324,6 +331,30 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
     hasRatedLoaded,
   ]);
 
+  // The rater keeps a "rate" card at the bottom of the chat from when the post
+  // (or a wish helper's part) is done until the rating is given (#134).
+  const isRater = role === "piffer" ? !isRequest : isRequest;
+  const ratingDue =
+    isRater &&
+    !completion.loading &&
+    (completion.pifStatus === "completed" ||
+      (isRequest && role !== "piffer" && completion.pifferConfirmed && completion.receiverConfirmed)) &&
+    hasRatedLoaded &&
+    !hasRated;
+
+  const visibleMessages = messages.filter(
+    (m) => !m.is_system_message || !m.target_user_id || m.target_user_id === currentUserId,
+  );
+  const timeline: Array<
+    { kind: "message"; at: number; message: (typeof messages)[number] } | { kind: "event"; at: number; event: Notification }
+  > = [
+    ...visibleMessages.map((message) => ({ kind: "message" as const, at: new Date(message.created_at).getTime(), message })),
+    // The chat's own system message already says who was chosen.
+    ...events
+      .filter((event) => !SELECTION_EVENT_TYPES.has(event.type))
+      .map((event) => ({ kind: "event" as const, at: new Date(event.created_at).getTime(), event })),
+  ].sort((a, b) => a.at - b.at);
+
   const handleSendMessage = async () => {
     if (!newMessage.trim()) return;
     try {
@@ -479,9 +510,9 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Conversation header */}
-      <div className="border-b p-3 bg-background flex-shrink-0">
+      <div className="thread-person-header border-b p-3 bg-background flex-shrink-0">
         <div className="flex items-center gap-3">
-          {onBack && (
+          {onBack && !embedded && (
             <Button
               type="button"
               variant="ghost"
@@ -516,7 +547,7 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
           <div className="min-w-0 flex-1">
             <h3 className="font-medium truncate">{otherName}</h3>
             {/* "Du tar emot: <titel>" links to the post in the feed. */}
-            {roleLabel && item?.id != null ? (
+            {embedded ? null : roleLabel && item?.id != null ? (
               <Link
                 to={feedPostPath(item.id)}
                 className="block text-xs text-primary hover:underline truncate"
@@ -527,7 +558,7 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
               <p className="text-xs text-muted-foreground truncate">{roleLabel}</p>
             ) : null}
           </div>
-          {item?.id != null && Array.isArray((item as any).images) && (item as any).images[0] && (
+          {!embedded && item?.id != null && Array.isArray((item as any).images) && (item as any).images[0] && (
             <Link
               to={feedPostPath(item.id)}
               className="flex-shrink-0"
@@ -593,30 +624,22 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
       </div>
 
       {/* Scrollable message list */}
-      <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+      <div ref={messagesContainerRef} className="thread-messages flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         {messagesLoading ? (
           <div className="flex justify-center items-center h-32">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
           </div>
-        ) : messages.length === 0 ? (
-          <div className="text-center text-muted-foreground py-8">
-            <p>{t("interactions.no_messages")}</p>
-            <p className="text-sm mt-2">{t("interactions.send_to_start")}</p>
-          </div>
         ) : (
           <>
-            {messages
-              .filter((m) =>
-                !m.is_system_message ||
-                !m.target_user_id ||
-                m.target_user_id === currentUserId,
-              )
-              .map((message) => (
+            {timeline.map((entry) =>
+              entry.kind === "event" ? (
+                <ThreadEventRow key={`event-${entry.event.id}`} event={entry.event} itemType={isRequest ? "request" : "offer"} />
+              ) : (
                 <MessageItem
-                  key={message.id}
-                  message={message}
+                  key={entry.message.id}
+                  message={entry.message}
                   isOwnMessage={
-                    !message.is_system_message && message.sender_id === currentUserId
+                    !entry.message.is_system_message && entry.message.sender_id === currentUserId
                   }
                   otherProfile={otherParticipant?.profile}
                   otherUserId={otherParticipant?.user_id}
@@ -624,7 +647,30 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
                   itemId={item?.id}
                   onDelete={deleteMessage}
                 />
-              ))}
+              ),
+            )}
+            {visibleMessages.length === 0 && (
+              <div className="text-center text-muted-foreground py-6">
+                <p>{t("interactions.no_messages")}</p>
+                <p className="text-sm mt-2">{t("interactions.send_to_start")}</p>
+              </div>
+            )}
+            {ratingDue && (
+              <div className="rounded-lg border bg-background p-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium">
+                    {t("messages.rating_card_title", { defaultValue: "Betygsätt {{name}}", name: otherName })}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("messages.rating_card_hint", { defaultValue: "Visas här tills du har lämnat ett betyg." })}
+                  </p>
+                </div>
+                <Button type="button" size="sm" onClick={() => setRatingOpen(true)}>
+                  <Star className="h-4 w-4 mr-1" aria-hidden="true" />
+                  {t("messages.rating_card_cta", { defaultValue: "Betygsätt" })}
+                </Button>
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </>
         )}
@@ -654,7 +700,7 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
       )}
 
       {/* Message input OR read-only status */}
-      <div className="flex-shrink-0">
+      <div className="thread-input flex-shrink-0">
         {isBlockedConversation ? (
           <div className="border-t bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">
             {t("blocking.chat_blocked")}
@@ -785,7 +831,10 @@ export function ConversationView({ conversationId, onBack }: ConversationViewPro
               completion.pifStatus === "completed" || (isRequest && role !== "piffer")
                 ? await completion.rateAfterHandover(rating, comment)
                 : await completion.completeWithRating(role === "piffer" && isRequest ? null : rating, comment);
-            if (res.ok) setHasRated(true);
+            if (res.ok) {
+              setHasRated(true);
+              window.dispatchEvent(new CustomEvent("pif:rating-saved"));
+            }
             return res;
           }}
           onLowRatingReport={() => setReportOpen(true)}

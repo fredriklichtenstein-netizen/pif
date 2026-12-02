@@ -243,6 +243,23 @@ receiver/helper is never archived and keeps a weekly "confirm" reminder up to 8 
 in-app/push title is worded per situation (like the email's `STALE_CTA_COPY`), and the email's
 "arkiveras efter 30 dagar" line only shows for `no_interest` / `select_receiver` / `select_fulfiller`.
 
+**Meddelanden is one inbox, one thread per post** (since 2026-11-28, Trello #100; replaced the
+Meddelanden/Aviseringar tabs). `usePostThreads` groups conversations and notifications by
+`item_id` (notifications without one go to "Övrigt"); `PostThreadList` is the list (no read filter or read/unread
+colouring: unread shows only as each row's badge and the sum on the bottom nav; active rows are
+black, Historik rows grey; completed posts go under Historik
+unless a rating is pending), `PostThreadView` the thread: with one chat,
+the post's notifications are event lines between the messages (`ThreadEventRow`); with several
+chats each person gets a chip and "Händelser" holds the rest. Events on screen are marked read.
+The rater gets a lasting "Betygsätt" card at the bottom of the chat until rated (#134). Old links
+(`/messages?conversation=`, `?item=`, `?tab=`) still work. Realtime doesn't announce a chat
+created for you (being chosen), so a notification naming an unloaded `conversation_id` refetches
+the conversations once. Notification texts live in
+`src/lib/notificationDisplay.ts`. **Order** (Fredrik, 2026-11-29): active threads strictly by type, then
+newest first: 1) a message received from the other person (own messages don't count), 2) a
+comment, 3) anything else (system messages, other notifications). Past threads by `completed_at`,
+else `archived_at`, else when the chat closed.
+
 Feedback screenshots: html2canvas copies a WebGL canvas (Mapbox) as blank unless it was created
 with `preserveDrawingBuffer: true` — all three maps set it; keep it on any new map.
 
@@ -439,8 +456,17 @@ It is not a second product — no native-only features or UI.
     URL scheme in `Info.plist`, and in Supabase's Google "additional client ids".
   - Privacy policy names Apple (sections 1 and 3; approved by Fredrik and live 2026-11-19).
     Still to do before release: Apple's
-    private-relay email service must list our sending domain or mail to "Hide My Email"
-    addresses bounces; account deletion should revoke the Apple token.
+    private-relay email service must list our sending domains (pif.today, send.pif.today,
+    news.pif.today, send.news.pif.today) or mail to "Hide My Email" addresses bounces.
+  - **Apple token revocation (5.1.1(v), staging 2026-11-30):** after an Apple sign-in the app
+    sends the sheet's authorization code to edge function `apple-token`, which swaps it for a
+    refresh token (checked against the account's Apple `sub`) and stores it in `apple_tokens`
+    (server-only: RLS, no grants; cascades with the account). `delete-account` reads it before
+    deleting and revokes it after a successful deletion; Apple failures never block a deletion
+    and show as `apple_revoke` warnings in its logs. `apple.ts` is copied into both function
+    folders (keep identical). Needs secrets `APPLE_SIGNIN_KEY_P8` / `APPLE_SIGNIN_KEY_ID` (a
+    "Sign in with Apple" key, not the APNs key); without them both just skip. Accounts that
+    signed in with Apple before this have no stored token until their next Apple sign-in.
 - The Xcode project carries `DEVELOPMENT_TEAM = JZS9N2HAC8`, so signing needs no manual step.
 - **Xcode target/scheme is `PIF`** (renamed from Capacitor's `App` 2026-11-26; the product is
   `PIF.app`). The folder `ios/App` and `App.xcodeproj` keep Capacitor's names, which its CLI
@@ -528,7 +554,14 @@ It is not a second product — no native-only features or UI.
   a Mac with Xcode / Android Studio. `ios/` and `android/` are committed; the copied web bundle
   inside them is gitignored. On the Mac: `bun install`, `scripts/native-build.sh staging`, then
   `bunx cap open ios` / `bunx cap open android`. Re-run the script after every web or plugin
-  change. Both are portrait-only on phones.
+  change. Both rotate freely, phones included (since 2026-11-30, Trello #144).
+- **Landscape (since 2026-11-30):** the PWA manifest (`orientation: any`), iOS `Info.plist` and
+  Android manifest all allow it. Short landscape is `(orientation: landscape) and (max-height:
+  500px)`: there the map's zoom stack moves to the right edge, dialogs cap at the screen height and
+  scroll, and the inbox is a split view whose open chat covers the nav (an X closes it) with
+  compact header rows. Pages pad by the left/right safe-area insets (the notch side). On touch
+  screens text fields stay at 16 px, because iOS zooms into any field under 16 px and the
+  `md:text-sm` inputs pass md on a sideways phone or an iPad.
 - **TestFlight (decided 2026-11-19):** TestFlight builds are the production build
   (`scripts/native-build.sh production` on `main`), uploaded from Xcode (Any iOS Device → Product
   → Archive → Distribute App → App Store Connect). No side-by-side staging app yet; staging builds

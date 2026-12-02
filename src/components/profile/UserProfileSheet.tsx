@@ -18,6 +18,7 @@ import { useProfileSheetStore } from "@/stores/profileSheetStore";
 import { useUserFilterProfileStore } from "@/stores/userFilterProfileStore";
 import { useBlockStore } from "@/stores/blockStore";
 import { ReportPostDialog } from "@/components/item/ReportPostDialog";
+import { ProfilePostGrid } from "@/components/profile/ProfilePostGrid";
 
 /** "Annas" / "Lars" (sv), "Anna's" / "James'" (en). */
 function possessive(name: string, english: boolean): string {
@@ -190,6 +191,17 @@ export function UserProfileSheet() {
               {statBox(stats?.wishesFulfilled, t("profile.stat_wishes_fulfilled", "önskningar uppfyllda"))}
               {statBox(stats?.activePosts, t("profile.stat_active_posts", "aktiva inlägg"))}
             </div>
+
+            {userId && !isHidden && (
+              <div className="mt-3 w-full">
+                <ProfilePostGrid
+                  userId={userId}
+                  onNavigate={close}
+                  onShowAll={isOwn ? showPosts : undefined}
+                  totalCount={stats?.totalPosts}
+                />
+              </div>
+            )}
 
             <div className="mt-3 flex w-full flex-col gap-2">
               {isOwn ? (

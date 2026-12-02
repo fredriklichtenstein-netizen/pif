@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { parseCoordinates } from "@/utils/post/parseCoordinates";
 import { ProfileBasicInfo } from "@/components/profile/info/ProfileBasicInfo";
@@ -12,6 +12,8 @@ import { DEMO_MODE } from "@/config/demoMode";
 import { DEMO_PROFILE } from "@/data/mockProfiles";
 import { useTranslation } from "react-i18next";
 import { useCachedProfile } from "@/hooks/profile/useCachedProfile";
+import { ProfilePostGrid } from "@/components/profile/ProfilePostGrid";
+import { useUserFilterProfileStore } from "@/stores/userFilterProfileStore";
 
 // Mirror PrivateRoute: never let an unresolved auth state spin forever.
 const PROFILE_AUTH_TIMEOUT_MS = 5000;
@@ -25,6 +27,8 @@ function formatPublicName(profile: any) {
 const Profile = () => {
   const { user, isLoading: authLoading } = useGlobalAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const setFilterProfile = useUserFilterProfileStore((s) => s.setProfile);
 
   const { profile: liveProfile, isLoading: profileLoading } = useCachedProfile(user?.id);
   const profileData = DEMO_MODE ? DEMO_PROFILE : liveProfile;
@@ -95,6 +99,22 @@ const Profile = () => {
               coordinates={coordinates}
             />
           </Card>
+          {user?.id && !DEMO_MODE && (
+            <Card className="p-4 mb-6 shadow rounded-xl">
+              <ProfilePostGrid
+                userId={user.id}
+                onShowAll={() => {
+                  setFilterProfile({
+                    id: user.id,
+                    name: displayName,
+                    avatar: currentAvatarUrl ?? undefined,
+                    location: (profileData as any)?.city ?? undefined,
+                  });
+                  navigate(`/feed?user=${user.id}`);
+                }}
+              />
+            </Card>
+          )}
         </div>
       </div>
       <MainNav />

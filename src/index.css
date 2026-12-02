@@ -233,6 +233,113 @@
 }
 
 /* ---------------------------------------------------------------------------
+   Landscape (supported since 2026-11-30, Trello #144). With viewport-fit=cover
+   a phone turned sideways puts the notch / rounded corners over the left or
+   right edge, so pages keep clear of them. Zero everywhere else. The map
+   (.full-bleed-x) runs under them and insets its own controls instead.
+   ------------------------------------------------------------------------ */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.full-bleed-x {
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  margin-right: calc(-1 * env(safe-area-inset-right));
+}
+/* iOS zooms the page into any focused field with text under 16 px, and doesn't
+   always zoom back out. Inputs drop to 14 px from the md breakpoint
+   (md:text-sm), which a phone on its side and an iPad pass, so on touch
+   screens they stay at 16 px (seen in landscape 2026-11-30). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* The X that closes a chat in the landscape split view (below). */
+.inbox-close-icon {
+  display: none;
+}
+
+/* A phone on its side: ~390 px tall. The inbox keeps its split view (list
+   left, chat right; decided by Fredrik 2026-11-30). While a chat is open the
+   inbox covers the screen, nav included, so the chat gets the full height;
+   the X closes the chat and brings the nav back. The chat's header rows,
+   handover banner and input are compacted so the messages get room. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inbox-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) !important;
+    gap: 0.75rem;
+  }
+  .inbox-list-pane,
+  .inbox-thread-pane {
+    grid-column: auto !important;
+    /* Below the "Inkorg" heading, above the nav. */
+    height: calc(100dvh - 9.5rem) !important;
+    max-height: none !important;
+  }
+  .inbox-list-pane {
+    display: block !important;
+    overflow-y: auto !important;
+  }
+  .inbox-thread-pane {
+    display: flex !important;
+  }
+  .inbox-grid-open {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.5rem;
+    background: hsl(var(--background));
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+      max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  }
+  .inbox-grid-open > .inbox-list-pane,
+  .inbox-grid-open > .inbox-thread-pane {
+    height: 100% !important;
+  }
+  .inbox-thread-back {
+    display: inline-flex !important;
+  }
+  .inbox-back-icon {
+    display: none;
+  }
+  .inbox-close-icon {
+    display: block;
+  }
+
+  /* Compact chat */
+  .thread-post-header,
+  .thread-person-header {
+    padding: 0.25rem 0.75rem !important;
+  }
+  .thread-post-header img,
+  .thread-post-header > div.h-10,
+  .thread-person-header .h-10 {
+    height: 2rem !important;
+    width: 2rem !important;
+  }
+  .thread-messages {
+    padding: 0.5rem 0.75rem !important;
+  }
+  .thread-banner {
+    padding: 0.375rem 0.75rem !important;
+  }
+  .thread-banner button.w-full {
+    height: 2rem;
+  }
+  .thread-input > div {
+    padding: 0.375rem 0.5rem !important;
+  }
+  .thread-input textarea {
+    min-height: 2.5rem !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Native app shell (iOS/Android apps only; `native-app` is set in main.tsx).
    The web view runs edge to edge, under the status bar. Pages start below the
    clock and scroll up behind it; the map fills the screen from the very top.

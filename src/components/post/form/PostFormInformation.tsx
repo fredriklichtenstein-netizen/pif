@@ -12,7 +12,7 @@ import { PostFieldError } from "./PostFieldError";
 import {
   MIXED_CATEGORY_KEYS,
   REST_CATEGORY_KEYS,
-  CATEGORY_MEASUREMENT_FIELDS,
+  getMeasurementFields,
   shouldShowSizeMeasurements,
   getSizeOptionsForCategory,
 } from "@/utils/categories";
@@ -209,11 +209,11 @@ export function PostFormInformation({
             )}
 
             {/* Detaljerade mått för erbjudanden */}
-            {!isRequest && formData.category && CATEGORY_MEASUREMENT_FIELDS[formData.category] && (
+            {!isRequest && getMeasurementFields(formData.category).length > 0 && (
               <div className="space-y-4">
                 <Label className="text-sm font-medium">{t('post.detailed_measurements')}</Label>
                 <div className="grid grid-cols-2 gap-4">
-                  {CATEGORY_MEASUREMENT_FIELDS[formData.category].map((field) => {
+                  {getMeasurementFields(formData.category).map((field) => {
                     const label = t(`post.measurement.${field}`, { defaultValue: field }) as string;
                     return (
                       <div key={field} className="space-y-2">

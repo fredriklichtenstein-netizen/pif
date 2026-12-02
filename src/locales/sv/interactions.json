@@ -648,6 +648,22 @@
     "welcome_message": "Välkommen till vår cirkulära ekonomi! Dela saker du inte längre behöver och hitta skatter som andra delar."
   },
   "messages": {
+    "thread_your_pif": "Din pif",
+    "thread_your_wish": "Din önskan",
+    "thread_their_pif": "Pif",
+    "thread_their_wish": "Önskan",
+    "thread_other": "Övrigt",
+    "thread_untitled": "Inlägg",
+    "thread_show_in_feed": "Visa i flödet",
+    "thread_events": "Händelser",
+    "thread_no_events": "Inget har hänt här än.",
+    "thread_people_one": "{{count}} person",
+    "thread_people_other": "{{count}} personer",
+    "select_thread": "Välj ett inlägg för att se vad som hänt",
+    "rating_card_title": "Betygsätt {{name}}",
+    "rating_card_hint": "Visas här tills du har lämnat ett betyg.",
+    "rating_card_cta": "Betygsätt",
+    "thread_rating_pending": "Väntar på ditt betyg",
     "delete_message_failed": "Kunde inte ta bort meddelandet",
     "title": "Meddelanden",
     "loading_conversation": "Laddar konversation...",
@@ -828,6 +844,8 @@
   },
   "notifications": {
     "is_interested_in_your_pif": "är intresserad av din pif",
+    "wants_to_help_your_wish": "vill hjälpa dig med önskan",
+    "review_help_to_select": "Öppna inlägget för att se vilka som vill hjälpa och välja.",
     "review_interest_to_select": "Öppna inlägget för att se intresserade och välja en mottagare.",
     "review_interest_cta": "Granska intresse",
     "selected_for_item": "Du har valts som mottagare för \"{{title}}\". Öppna konversationen för att samordna hämtning."

@@ -2,129 +2,107 @@
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useConversations } from "@/hooks/useConversations";
-import { ConversationList } from "@/components/messaging/ConversationList";
-import { ConversationView } from "@/components/messaging/ConversationView";
-import { MessageSquare, Bell, AlertCircle } from "lucide-react";
+import { PostThreadList } from "@/components/messaging/PostThreadList";
+import { PostThreadView } from "@/components/messaging/PostThreadView";
+import { MessageSquare, AlertCircle } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { Skeleton } from "@/components/ui/skeleton";
-import { NotificationList } from "@/components/notifications/NotificationList";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useUnreadMessagesCount } from "@/hooks/useUnreadMessagesCount";
+import { usePostThreads } from "@/hooks/usePostThreads";
 import { MainNav } from "@/components/MainNav";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMO_MODE } from "@/config/demoMode";
 
+/**
+ * The inbox (#100, 2026-11-28): one thread per post, holding both its chats and
+ * its notifications. No more Meddelanden/Aviseringar tabs. Old links still work:
+ * ?conversation=<id> and ?item=<id> open that post's thread, ?tab=… shows the list.
+ */
 const Messages = () => {
   const { user, isLoading: authLoading } = useGlobalAuth();
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [deepLinkConversationId, setDeepLinkConversationId] = useState<string | null>(null);
   const { conversations, isLoading: conversationsLoading, error, refreshConversations, markAllConversationsAsRead } = useConversations();
-  const { unreadCount } = useNotifications();
-  const { unreadMessagesCount, unreadByConversation } = useUnreadMessagesCount();
+  const { notifications, isLoading: notificationsLoading, markAsRead, markAllAsRead } = useNotifications();
+  const { unreadByConversation } = useUnreadMessagesCount();
+  const threads = usePostThreads(conversations, notifications, unreadByConversation);
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<"messages" | "notifications">(
-    () => (searchParams.get("tab") === "notifications" ? "notifications" : "messages")
-  );
   const markedAsRead = useRef(new Set<string>());
-  // Safety net: if auth or conversations never resolve on cold load, flip
-  // to a rendered empty state after 5s rather than spinning forever.
-  const [loadingTimedOut, setLoadingTimedOut] = useState(false);
+  const refetchedFor = useRef(new Set<string>());
+
+  // Realtime doesn't tell us about a chat created for us (being chosen as a
+  // receiver or helper), so a notification naming a chat we haven't loaded
+  // triggers a refetch, once per chat.
+  const missingConversationKey = notifications
+    .map((n) => n.conversation_id)
+    .filter((id): id is string => !!id && !conversations.some((c) => String(c.id) === String(id)))
+    .join(",");
   useEffect(() => {
-    if (!authLoading && !conversationsLoading) {
+    if (!missingConversationKey || conversationsLoading) return;
+    const fresh = missingConversationKey.split(",").filter((id) => !refetchedFor.current.has(id));
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => refetchedFor.current.add(id));
+    refreshConversations();
+  }, [missingConversationKey, conversationsLoading, refreshConversations]);
+  // Safety net: if auth or the lists never resolve on cold load, flip to a
+  // rendered empty state after 5s rather than spinning forever.
+  const [loadingTimedOut, setLoadingTimedOut] = useState(false);
+  const anyLoading = authLoading || conversationsLoading || notificationsLoading;
+  useEffect(() => {
+    if (!anyLoading) {
       setLoadingTimedOut(false);
       return;
     }
-    const t = setTimeout(() => setLoadingTimedOut(true), 5000);
-    return () => clearTimeout(t);
-  }, [authLoading, conversationsLoading]);
+    const timer = setTimeout(() => setLoadingTimedOut(true), 5000);
+    return () => clearTimeout(timer);
+  }, [anyLoading]);
 
-  const isLoading = (authLoading || conversationsLoading) && !loadingTimedOut;
+  const isLoading = anyLoading && !loadingTimedOut;
 
-
-  // Deep-link: open the conversation indicated by ?conversation=<id> or,
-  // as a fallback, the conversation tied to ?item=<id>. We key the apply
-  // decision on actual UI state (activeConversationId / activeTab), not on
-  // the raw URL value — otherwise re-clicking a notification for the
-  // conversation the user just auto-landed on is a no-op (the dead-link
-  // bug for the piffer's "Du har valt…" notification).
+  // Deep links. ?conversation=<id> opens the thread of that chat's post with
+  // the chat selected; ?item=<id> opens the post's thread; ?tab=… (the bottom
+  // nav, old links) goes back to the list.
   useEffect(() => {
     const cid = searchParams.get("conversation");
     const itemId = searchParams.get("item");
-    console.debug('[messages] deep-link effect', {
-      rawSearch: searchParams.toString(),
-      cid,
-      itemId,
-      activeConversationId,
-      activeTab,
-    });
+    const tab = searchParams.get("tab");
+    const clear = (...keys: string[]) => {
+      const next = new URLSearchParams(searchParams);
+      keys.forEach((k) => next.delete(k));
+      setSearchParams(next, { replace: true });
+    };
 
     if (cid) {
-      if (activeConversationId !== cid || activeTab !== "messages") {
-        console.debug('[messages] deep-link branch: cid-apply', { cid });
-        setActiveConversationId(cid);
-        setActiveTab("messages");
-      } else {
-        console.debug('[messages] deep-link branch: cid-noop (already active)', { cid });
+      const conv = conversations.find((c) => String(c.id) === cid);
+      if (!conv) {
+        // Refetch once for this chat; refetching on every render would loop
+        // if the chat never comes back (left, or not ours).
+        if (!conversationsLoading && !refetchedFor.current.has(cid)) {
+          refetchedFor.current.add(cid);
+          refreshConversations();
+        }
+        return;
       }
-      const next = new URLSearchParams(searchParams);
-      next.delete("conversation");
-      setSearchParams(next, { replace: true });
+      setActiveKey(conv.item_id != null ? String(conv.item_id) : "other");
+      setDeepLinkConversationId(cid);
+      clear("conversation");
       return;
     }
-    if (itemId && conversations.length > 0) {
-      const match = conversations.find(
-        (c) => String(c.item_id ?? "") === String(itemId)
-      );
-      if (match) {
-        if (activeConversationId !== match.id || activeTab !== "messages") {
-          console.debug('[messages] deep-link branch: item-match-apply', { itemId, matchedConvId: match.id });
-          setActiveConversationId(match.id);
-          setActiveTab("messages");
-        } else {
-          console.debug('[messages] deep-link branch: item-match-noop', { itemId, matchedConvId: match.id });
-        }
-        const next = new URLSearchParams(searchParams);
-        next.delete("item");
-        setSearchParams(next, { replace: true });
-      } else {
-        console.debug('[messages] deep-link branch: item-no-match → refresh', { itemId, knownItemIds: conversations.map(c => c.item_id) });
-        refreshConversations();
-      }
-    } else {
-      console.debug('[messages] deep-link branch: nothing-to-apply');
+    if (itemId) {
+      setActiveKey(itemId);
+      setDeepLinkConversationId(null);
+      clear("item");
+      return;
     }
-  }, [searchParams, conversations, activeConversationId, activeTab, setSearchParams, refreshConversations]);
-
-
-  useEffect(() => {
-    if (!authLoading && !user) {
+    if (tab) {
+      setActiveKey(null);
+      clear("tab");
     }
-  }, [authLoading, user]);
-
-  // React to ?tab=notifications even when this page is already mounted —
-  // e.g. tapping the bottom-nav "Meddelanden" link while already on
-  // /messages only changes the query string on the same route, which
-  // React Router doesn't remount, so the useState initializer above
-  // wouldn't otherwise re-run.
-  useEffect(() => {
-    if (searchParams.get("tab") === "notifications" && activeTab !== "notifications") {
-      setActiveTab("notifications");
-    }
-  }, [searchParams, activeTab]);
-
-  const handleTabChange = (value: string) => {
-    if (value === "messages" || value === "notifications") {
-      console.debug('[messages] tab →', value);
-      setActiveTab(value);
-      const next = new URLSearchParams(searchParams);
-      if (value === "notifications") next.set("tab", "notifications");
-      else next.delete("tab");
-      setSearchParams(next, { replace: true });
-    }
-  };
+  }, [searchParams, conversations, conversationsLoading, setSearchParams, refreshConversations]);
 
   const markConversationReadOnce = useCallback(async (conversationId: string) => {
     if (DEMO_MODE || !conversationId) return;
@@ -194,16 +172,22 @@ const Messages = () => {
     }
   }, []);
 
+  // The chat on screen inside the open thread.
+  const [shownConversationId, setShownConversationId] = useState<string | null>(null);
   useEffect(() => {
-    if (activeConversationId) {
-      void markConversationReadOnce(activeConversationId);
+    if (!activeKey) setShownConversationId(null);
+  }, [activeKey]);
+  useEffect(() => {
+    if (shownConversationId) {
+      void markConversationReadOnce(shownConversationId);
     }
-  }, [activeConversationId, markConversationReadOnce]);
+  }, [shownConversationId, markConversationReadOnce]);
 
   // When new messages arrive while a conversation is open, re-mark it as
   // read so last_read_at advances past those messages too.
   useEffect(() => {
-    if (DEMO_MODE || !activeConversationId) return;
+    if (DEMO_MODE || !shownConversationId) return;
+    const activeConversationId = shownConversationId;
     const channel = supabase
       .channel(`messages-read-tracker:${activeConversationId}`)
       .on(
@@ -222,131 +206,93 @@ const Messages = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeConversationId, markConversationReadOnce]);
+  }, [shownConversationId, markConversationReadOnce]);
 
-  // Clicking the already-active "Messages" tab collapses the expanded
-  // conversation so the overview is fully visible again.
-  const handleMessagesTabClick = () => {
-    console.debug('[messages] messages-tab click; collapsing?', !!activeConversationId);
-    if (activeTab === "messages" && activeConversationId) {
-      setActiveConversationId(null);
-    }
+  const activeThread = activeKey ? threads.find((th) => th.key === activeKey) ?? null : null;
+
+  const handleMarkAllRead = () => {
+    const ids = Object.entries(unreadByConversation)
+      .filter(([, n]) => (n ?? 0) > 0)
+      .map(([cid]) => cid);
+    if (ids.length > 0) void markAllConversationsAsRead(ids);
+    void markAllAsRead();
   };
+
+  const handleMarkEventsRead = useCallback(
+    (ids: string[]) => {
+      ids.forEach((id) => void markAsRead(id));
+    },
+    [markAsRead],
+  );
+
+  const isEmpty = threads.length === 0;
 
   return (
     <>
-      {/* App-wide width sweep: was bare `container` (Tailwind's container
-          only caps at the 2xl breakpoint, 1400px -- effectively full width
-          below that), now matches Profile/AccountSettings's max-w-3xl
-          standard. See Feed.tsx for the full sweep's rationale. */}
       <div className="max-w-3xl mx-auto px-4 pb-20 pt-4">
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="mb-4 w-full flex justify-center border rounded-lg bg-background">
-            <TabsTrigger
-              value="messages"
-              onClick={handleMessagesTabClick}
-              className="flex items-center gap-2 border-r border-border last:border-0 relative"
+        <h1 className="text-xl font-semibold mb-3">{t("nav.messages")}</h1>
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="md:col-span-1 border rounded-lg overflow-hidden">
+              <Skeleton className="h-96 w-full" />
+            </div>
+            <div className="md:col-span-2 border rounded-lg overflow-hidden hidden md:block">
+              <Skeleton className="h-96 w-full" />
+            </div>
+          </div>
+        ) : error ? (
+          <div className="text-center my-8 p-6 border border-destructive/30 rounded-lg bg-destructive/5">
+            <AlertCircle className="w-12 h-12 mx-auto text-destructive mb-2" />
+            <p className="text-destructive font-medium">{t("messages.failed_load_conversations")}</p>
+            <p className="text-sm text-destructive/70 mt-2">{error.message}</p>
+            <p className="text-sm text-muted-foreground mt-4">{t("messages.try_refreshing")}</p>
+          </div>
+        ) : isEmpty ? (
+          <div className="flex flex-col items-center justify-center p-8 text-center bg-muted/30 border rounded-lg">
+            <MessageSquare className="h-12 w-12 mb-4 text-muted-foreground opacity-50" />
+            <h2 className="text-lg font-semibold text-foreground mb-2">{t("messages.no_conversations_title")}</h2>
+            <p className="text-sm text-muted-foreground">{t("messages.no_conversations_description")}</p>
+          </div>
+        ) : (
+          <div className={`inbox-grid grid grid-cols-1 md:grid-cols-3 gap-4 ${activeThread ? "inbox-grid-open" : ""}`}>
+            <div
+              className={`inbox-list-pane md:col-span-1 border rounded-lg overflow-hidden md:max-h-70dvh ${
+                activeThread ? "hidden md:block" : ""
+              }`}
             >
-              <MessageSquare className="h-5 w-5" />
-              {t('nav.messages')}
-              {unreadMessagesCount > 0 && (
-                <span className="absolute top-0 right-0 -mt-1 -mr-2 rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5 min-w-[20px] text-center shadow-lg">
-                  {unreadMessagesCount}
-                </span>
+              <PostThreadList
+                threads={threads}
+                activeKey={activeKey}
+                onSelect={(key) => {
+                  setDeepLinkConversationId(null);
+                  setActiveKey(key);
+                }}
+                onMarkAllRead={handleMarkAllRead}
+              />
+            </div>
+            <div
+              className={`md:col-span-2 border rounded-lg overflow-hidden flex flex-col h-70dvh max-h-70dvh min-h-0 ${
+                activeThread ? "inbox-thread-pane" : "inbox-thread-pane hidden md:flex"
+              }`}
+            >
+              {activeThread ? (
+                <PostThreadView
+                  key={activeThread.key}
+                  thread={activeThread}
+                  initialConversationId={deepLinkConversationId}
+                  unreadByConversation={unreadByConversation}
+                  onBack={() => setActiveKey(null)}
+                  onMarkEventsRead={handleMarkEventsRead}
+                  onConversationShown={setShownConversationId}
+                />
+              ) : (
+                <div className="flex items-center justify-center flex-1 text-muted-foreground">
+                  <p>{t("messages.select_thread", { defaultValue: "Välj ett inlägg för att se vad som hänt" })}</p>
+                </div>
               )}
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="flex items-center gap-2 relative">
-              <Bell className="h-5 w-5" />
-              {t('nav.notifications')}
-              {unreadCount > 0 && (
-                <span className="absolute top-0 right-0 -mt-1 -mr-2 rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5 min-w-[20px] text-center shadow-lg">
-                  {unreadCount}
-                </span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="messages" className="border rounded-lg bg-background">
-            {!isLoading && !error && conversations.length > 0 && unreadMessagesCount > 0 && (
-              <div className="flex items-center justify-end gap-2 p-3 border-b bg-background">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const ids = Object.entries(unreadByConversation)
-                      .filter(([, n]) => (n ?? 0) > 0)
-                      .map(([cid]) => cid);
-                    void markAllConversationsAsRead(ids);
-                  }}
-                  className="text-xs font-medium px-3 py-1 rounded-md border border-input bg-background hover:bg-muted"
-                >
-                  {t('interactions.mark_all_read')}
-                </button>
-              </div>
-            )}
-            {isLoading ? (
-              <div className="space-y-4">
-                <Skeleton className="h-12 w-full rounded-lg" />
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-1 border rounded-lg overflow-hidden">
-                    <Skeleton className="h-96 w-full" />
-                  </div>
-                  <div className="md:col-span-2 border rounded-lg overflow-hidden">
-                    <Skeleton className="h-96 w-full" />
-                  </div>
-                </div>
-              </div>
-            ) : error ? (
-              <div className="text-center my-8 p-6 border border-destructive/30 rounded-lg bg-destructive/5">
-                <AlertCircle className="w-12 h-12 mx-auto text-destructive mb-2" />
-                <p className="text-destructive font-medium">{t('messages.failed_load_conversations')}</p>
-                <p className="text-sm text-destructive/70 mt-2">{error.message}</p>
-                <p className="text-sm text-muted-foreground mt-4">{t('messages.try_refreshing')}</p>
-              </div>
-            ) : conversations.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-8 text-center bg-muted/30 border rounded-lg">
-                <MessageSquare className="h-12 w-12 mb-4 text-muted-foreground opacity-50" />
-                <h2 className="text-lg font-semibold text-foreground mb-2">{t('messages.no_conversations_title')}</h2>
-                <p className="text-sm text-muted-foreground">{t('messages.no_conversations_description')}</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div
-                  className={`md:col-span-1 border rounded-lg overflow-hidden md:max-h-70dvh ${
-                    activeConversationId ? 'hidden md:block' : ''
-                  }`}
-                >
-                  <ConversationList
-                    conversations={conversations}
-                    activeConversationId={activeConversationId}
-                    onSelectConversation={(id) => setActiveConversationId(id)}
-                    unreadByConversation={unreadByConversation}
-                  />
-                </div>
-                <div
-                  className={`md:col-span-2 border rounded-lg overflow-hidden flex flex-col h-70dvh max-h-70dvh min-h-0 ${
-                    activeConversationId ? '' : 'hidden md:flex'
-                  }`}
-                >
-                  {activeConversationId ? (
-                    <ConversationView
-                      conversationId={activeConversationId}
-                      onBack={() => setActiveConversationId(null)}
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center flex-1 text-muted-foreground">
-                      <p>{t('messages.select_conversation')}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </TabsContent>
-
-
-          <TabsContent value="notifications">
-            <NotificationList />
-          </TabsContent>
-        </Tabs>
+            </div>
+          </div>
+        )}
       </div>
       <MainNav />
       <Toaster />

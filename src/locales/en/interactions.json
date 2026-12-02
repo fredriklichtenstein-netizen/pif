@@ -648,6 +648,22 @@
     "welcome_message": "Welcome to our circular economy community! Share items you no longer need, and find treasures others are sharing."
   },
   "messages": {
+    "thread_your_pif": "Your pif",
+    "thread_your_wish": "Your wish",
+    "thread_their_pif": "Pif",
+    "thread_their_wish": "Wish",
+    "thread_other": "Other",
+    "thread_untitled": "Post",
+    "thread_show_in_feed": "Show in feed",
+    "thread_events": "Events",
+    "thread_no_events": "Nothing has happened here yet.",
+    "thread_people_one": "{{count}} person",
+    "thread_people_other": "{{count}} people",
+    "select_thread": "Choose a post to see what happened",
+    "rating_card_title": "Rate {{name}}",
+    "rating_card_hint": "Stays here until you've left a rating.",
+    "rating_card_cta": "Rate",
+    "thread_rating_pending": "Waiting for your rating",
     "delete_message_failed": "Could not delete the message",
     "title": "Messages",
     "loading_conversation": "Loading conversation...",
@@ -828,6 +844,8 @@
   },
   "notifications": {
     "is_interested_in_your_pif": "is interested in your pif",
+    "wants_to_help_your_wish": "wants to help with your wish",
+    "review_help_to_select": "Open the post to see who wants to help and choose.",
     "review_interest_to_select": "Open the post to view interested users and select a receiver.",
     "review_interest_cta": "Review interest",
     "selected_for_item": "You've been selected as the receiver for \"{{title}}\". Open the conversation to coordinate pickup."

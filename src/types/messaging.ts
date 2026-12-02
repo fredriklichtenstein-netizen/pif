@@ -27,6 +27,10 @@ export interface Conversation {
   last_message_text?: string;
   participants: ConversationParticipant[];
   item?: Post;
+  /** Newest message from the other person (not a system message). Drives the inbox order. */
+  last_received_message_at?: string | null;
+  /** Newest system message shown to the current user. */
+  last_system_message_at?: string | null;
   /** Unread message count for the current user. Computed client-side. */
   unread_count?: number;
   /** Set when the conversation has been closed (e.g. fulfiller withdrawn,

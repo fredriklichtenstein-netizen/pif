@@ -70,6 +70,9 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
   const hashedNonce = await sha256Hex(rawNonce);
 
   let idToken: string | null | undefined;
+  // Apple's one-time authorization code (the plugin's legacy mode puts it in
+  // accessToken.token). Handed to apple-token after sign-in; see below.
+  let appleCode: string | null | undefined;
   try {
     if (provider === "google") {
       const res = await SocialLogin.login({
@@ -83,6 +86,7 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
         options: { scopes: ["email", "name"], nonce: hashedNonce },
       });
       idToken = res.result.idToken;
+      appleCode = res.result.authorizationCode ?? res.result.accessToken?.token;
     }
   } catch (err) {
     if (looksCancelled(err)) throw new NativeSignInCancelled();
@@ -97,4 +101,21 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
     nonce: rawNonce,
   });
   if (error) throw error;
+
+  if (provider === "apple" && appleCode) storeAppleToken(appleCode);
+}
+
+/**
+ * Lets the server swap Apple's authorization code for a refresh token, which
+ * delete-account revokes when the account is deleted (App Store guideline
+ * 5.1.1(v)). Fire and forget: a failure never affects the sign-in, and the
+ * next Apple sign-in tries again.
+ */
+function storeAppleToken(code: string): void {
+  void supabase.functions
+    .invoke("apple-token", { body: { code } })
+    .then(({ error }) => {
+      if (error) console.warn("[socialLogin] apple-token failed", error);
+    })
+    .catch((err) => console.warn("[socialLogin] apple-token failed", err));
 }
