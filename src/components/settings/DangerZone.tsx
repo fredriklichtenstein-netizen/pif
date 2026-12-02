@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { forgetAppleOnDevice } from "@/native/socialLogin";
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
@@ -35,6 +36,7 @@ export function DangerZone() {
       if (data && (data as any).error) throw new Error((data as any).error);
 
       await supabase.auth.signOut();
+      await forgetAppleOnDevice();
       
       toast({
         title: t('settings.account_deletion_initiated'),
