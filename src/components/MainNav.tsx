@@ -103,7 +103,9 @@ export function MainNav() {
         </Link>
 
         <Link
-          to="/messages?tab=notifications"
+          // From another page: /messages reopens the chat that was open (C17).
+          // Already in the inbox: back to the thread list.
+          to={isActive("/messages") ? "/messages?tab=list" : "/messages"}
           onClick={handleAuthRequiredClick}
           className={`${itemBase} ${isActive("/messages") ? activeColor : inactiveColor}`}
         >

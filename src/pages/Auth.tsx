@@ -1,5 +1,6 @@
 
 import { useAuth } from "@/hooks/useAuth";
+import { BackButton } from "@/components/navigation/BackButton";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -103,7 +104,8 @@ export default function Auth() {
   return (
     <div className="min-h-screen-dvh flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-md">
-        <div className="flex justify-end mb-2">
+        <div className="flex items-center justify-between mb-2">
+          <BackButton />
           <LanguageSelector />
         </div>
         {sessionExpired && !showNetworkAlert && (

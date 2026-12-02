@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackButton } from "@/components/navigation/BackButton";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -115,6 +116,7 @@ function PostEdit() {
     <div className="min-h-screen flex flex-col">
       <MainHeader />
       <div className="container max-w-3xl mx-auto py-8 px-4 pb-20">
+        <BackButton className="mb-2" />
         <h1 className="text-2xl font-bold mb-6">{t('profile.edit_pif')}</h1>
         <PostForm initialData={item} />
       </div>
