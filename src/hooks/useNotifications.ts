@@ -81,6 +81,8 @@ export interface Notification {
   item_id?: number | string | null;
   item_title?: string | null;
   conversation_id?: string | null;
+  /** payload.cta of stale-post reminders (e.g. "no_interest"). */
+  cta?: string | null;
 }
 
 // Refcounted shared realtime channel for `notifications`, keyed by userId.
@@ -242,6 +244,7 @@ export function useNotifications() {
         item_id: p.item_id ?? null,
         item_title: p.item_title ?? null,
         conversation_id: p.conversation_id ?? null,
+        cta: p.cta ?? null,
         reference_id: n.reference_id ?? p.conversation_id ?? p.item_id ?? undefined,
         reference_type: n.reference_type ?? p.reference_type,
         action_url: n.action_url ?? p.action_url,
@@ -275,6 +278,7 @@ export function useNotifications() {
         item_id: p.item_id ?? null,
         item_title: p.item_title ?? null,
         conversation_id: p.conversation_id ?? null,
+        cta: p.cta ?? null,
         reference_id: n.reference_id ?? p.conversation_id ?? p.item_id ?? undefined,
         reference_type: n.reference_type ?? p.reference_type,
         action_url: n.action_url ?? p.action_url,
