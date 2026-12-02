@@ -117,8 +117,9 @@ export default function CreateProfile() {
           return;
         }
 
-        // A Google sign-up has no profile name yet; start from the one on
-        // the Google account (still editable in the name step).
+        // A Google or Apple sign-up has no profile name yet; start from the
+        // one on the account (still editable in the name step). Apple's name
+        // is put there by socialLogin.ts; Apple never shares a photo.
         const meta = (user as any)?.user_metadata || {};
         const [metaFirst = "", ...metaRest] = String(meta.full_name || meta.name || "").trim().split(/\s+/);
         const fName = (profile?.first_name || meta.given_name || metaFirst || "").trim();

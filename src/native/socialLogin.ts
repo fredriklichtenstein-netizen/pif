@@ -73,6 +73,9 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
   // Apple's one-time authorization code (the plugin's legacy mode puts it in
   // accessToken.token). Handed to apple-token after sign-in; see below.
   let appleCode: string | null | undefined;
+  // Apple sends the name only on the first authorization (and never a photo),
+  // and not inside the ID token, so Supabase never sees it on its own.
+  let appleName: { given: string; family: string } | null = null;
   try {
     if (provider === "google") {
       const res = await SocialLogin.login({
@@ -87,6 +90,9 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
       });
       idToken = res.result.idToken;
       appleCode = res.result.authorizationCode ?? res.result.accessToken?.token;
+      const given = res.result.profile?.givenName?.trim() ?? "";
+      const family = res.result.profile?.familyName?.trim() ?? "";
+      if (given || family) appleName = { given, family };
     }
   } catch (err) {
     if (looksCancelled(err)) throw new NativeSignInCancelled();
@@ -103,6 +109,26 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
   if (error) throw error;
 
   if (provider === "apple" && appleCode) storeAppleToken(appleCode);
+  if (appleName) await saveAppleName(appleName);
+}
+
+/**
+ * Puts Apple's name on the account like Google's (given_name / family_name /
+ * full_name), so "Skapa profil" starts from it. Only when the account has no
+ * name yet; awaited so the profile page sees it, but never fails the sign-in.
+ */
+async function saveAppleName({ given, family }: { given: string; family: string }): Promise<void> {
+  try {
+    const { data } = await supabase.auth.getUser();
+    const meta = data.user?.user_metadata ?? {};
+    if (meta.full_name || meta.given_name) return;
+    const { error } = await supabase.auth.updateUser({
+      data: { given_name: given, family_name: family, full_name: `${given} ${family}`.trim() },
+    });
+    if (error) console.warn("[socialLogin] saving Apple name failed", error);
+  } catch (err) {
+    console.warn("[socialLogin] saving Apple name failed", err);
+  }
 }
 
 /**
@@ -118,4 +144,19 @@ function storeAppleToken(code: string): void {
       if (error) console.warn("[socialLogin] apple-token failed", error);
     })
     .catch((err) => console.warn("[socialLogin] apple-token failed", err));
+}
+
+/**
+ * After the account is deleted: drop the Apple name the plugin keeps on the
+ * device (Apple sends it only once, so the plugin caches it). No-op on the web
+ * and Android; never throws.
+ */
+export async function forgetAppleOnDevice(): Promise<void> {
+  if (Capacitor.getPlatform() !== "ios") return;
+  try {
+    await initialize();
+    await SocialLogin.logout({ provider: "apple", clearCachedUserInfo: true });
+  } catch (err) {
+    console.warn("[socialLogin] clearing Apple info failed", err);
+  }
 }
