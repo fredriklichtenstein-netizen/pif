@@ -15,11 +15,13 @@ import { MainNav } from "@/components/MainNav";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMO_MODE } from "@/config/demoMode";
+import { readInboxMemory, writeInboxMemory } from "@/lib/inboxMemory";
 
 /**
  * The inbox (#100, 2026-11-28): one thread per post, holding both its chats and
  * its notifications. No more Meddelanden/Aviseringar tabs. Old links still work:
  * ?conversation=<id> and ?item=<id> open that post's thread, ?tab=… shows the list.
+ * Plain /messages reopens the thread that was open when the user left (C17).
  */
 const Messages = () => {
   const { user, isLoading: authLoading } = useGlobalAuth();
@@ -103,6 +105,22 @@ const Messages = () => {
       clear("tab");
     }
   }, [searchParams, conversations, conversationsLoading, setSearchParams, refreshConversations]);
+
+  // Coming back to the inbox reopens the thread (and chat) that was open, unless
+  // the link says otherwise (C17).
+  const restoredFor = useRef<string | null>(null);
+  const restoredKey = useRef<string | null>(null);
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid || restoredFor.current === uid) return;
+    restoredFor.current = uid;
+    if (searchParams.get("conversation") || searchParams.get("item") || searchParams.get("tab")) return;
+    const mem = readInboxMemory(uid);
+    if (!mem) return;
+    restoredKey.current = mem.threadKey;
+    setActiveKey(mem.threadKey);
+    setDeepLinkConversationId(mem.conversationId);
+  }, [user?.id, searchParams]);
 
   const markConversationReadOnce = useCallback(async (conversationId: string) => {
     if (DEMO_MODE || !conversationId) return;
@@ -209,6 +227,19 @@ const Messages = () => {
   }, [shownConversationId, markConversationReadOnce]);
 
   const activeThread = activeKey ? threads.find((th) => th.key === activeKey) ?? null : null;
+
+  // Remember what is open; the back arrow or the list clears it.
+  useEffect(() => {
+    if (!user?.id || restoredFor.current !== user.id) return;
+    writeInboxMemory(activeKey ? { userId: user.id, threadKey: activeKey, conversationId: shownConversationId } : null);
+  }, [user?.id, activeKey, shownConversationId]);
+
+  // A remembered thread that no longer exists (post deleted, chat left): show the list.
+  useEffect(() => {
+    if (anyLoading || !activeKey || activeThread || activeKey !== restoredKey.current) return;
+    restoredKey.current = null;
+    setActiveKey(null);
+  }, [anyLoading, activeKey, activeThread]);
 
   const handleMarkAllRead = () => {
     const ids = Object.entries(unreadByConversation)

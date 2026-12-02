@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackButton } from "@/components/navigation/BackButton";
 import { useParams, Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,12 @@ function DraftEdit() {
             </Card>
           </div>
         ) : (
-          <PostForm key={id} initialData={initialData} />
+          <>
+            <div className="container max-w-3xl mx-auto px-4 pt-4">
+              <BackButton fallback={DRAFTS_FEED_PATH} />
+            </div>
+            <PostForm key={id} initialData={initialData} />
+          </>
         )}
       </div>
       <MainNav />
