@@ -1,0 +1,45 @@
+{
+  "subject": {
+    "sv": "Nya piffar att hämta",
+    "en": "New pifs up for grabs"
+  },
+  "preview": {
+    "sv": "Köksprylar, barnmössor och ett klurigt pussel – plus nytt i appen.",
+    "en": "Kitchen things, kids' hats and a tricky puzzle – plus what's new in the app."
+  },
+  "intro": {
+    "sv": "Hej!\nDecember är här, och i PIF-appen dyker det upp nya saker som söker en ny ägare. Här är några av de senaste. Allt är gratis – det enda du behöver göra är att hämta upp det!",
+    "en": "Hi!\nDecember is here, and new things looking for a new owner keep turning up in the PIF app. Here are a few of the latest. Everything is free – all you need to do is pick it up!"
+  },
+  "pifs": [165, 164, 160],
+  "tipsTitle": {
+    "sv": "Nytt i appen",
+    "en": "New in the app"
+  },
+  "tips": [
+    {
+      "title": {
+        "sv": "Sök i flödet",
+        "en": "Search the feed"
+      },
+      "body": {
+        "sv": "Överst i flödet finns nu en sökruta. Skriv till exempel \"barnvagn\" eller \"soffa\" så hittar du alla piffar och önskningar som nämner ordet, även äldre.",
+        "en": "There's now a search box at the top of the feed. Type for example \"pram\" or \"sofa\" to find every pif and wish that mentions it, including older ones."
+      }
+    },
+    {
+      "title": {
+        "sv": "Allt om ett inlägg på ett ställe",
+        "en": "Everything about a post in one place"
+      },
+      "body": {
+        "sv": "Under Meddelanden har varje pif och önskan nu en egen tråd, med chatten och allt som hänt: intresse, kommentarer och vem som valts.",
+        "en": "Under Messages, every pif and wish now has its own thread, with the chat and everything that happened: interest, comments and who was chosen."
+      }
+    }
+  ],
+  "outro": {
+    "sv": "Rensar du inför jul? Ge det du inte behöver vidare – det tar bara en minut att lägga upp!",
+    "en": "Clearing out before Christmas? Pass on what you don't need – it only takes a minute to post!"
+  }
+}
