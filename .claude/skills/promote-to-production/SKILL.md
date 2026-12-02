@@ -111,6 +111,9 @@ pending card updates to post once it's back.
 
 ### 9. Evaluate whether it's worth a feature announcement
 
+If the user agrees to announce it, follow the **feature-announcement** skill (texts, one image per
+feature for the email, test send to Fredrik, approval, then the batch INSERT).
+
 If what just shipped is a significant, user-visible feature — not a small copy/UX tweak or bug fix —
 proactively evaluate and report back whether it's worth announcing to users. Don't wait to be
 asked, and don't just pose a bare yes/no question: give a short recommendation (worth announcing /

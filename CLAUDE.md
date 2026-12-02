@@ -289,7 +289,8 @@ triggers **one** edge function invocation that loops every profile and sends seq
 awaited delay in a single continuous Deno process — throttling only works when it happens inside
 one process, not spread across many independently-dispatched async calls from Postgres.
 
-**Feature announcements** (since 2026-11-05): one `feature_announcements` row per feature. Rows
+**Feature announcements** (since 2026-11-05): one `feature_announcements` row per feature. How to write and send one, with an image per feature in the email: skill
+`feature-announcement`. Rows
 with the same `published_at` are one batch: one popup carousel (ordered by `id`) and **one** email
 listing every feature. `trg_notify_feature_announcement` fires AFTER INSERT for each row, so the
 broadcast skips every row except the batch's lowest `id`. Insert a batch in one statement with one
