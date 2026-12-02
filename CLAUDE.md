@@ -242,6 +242,10 @@ is marked `completed` at 30 days even if the receiver never confirmed; a post wi
 receiver/helper is never archived and keeps a weekly "confirm" reminder up to 8 weeks. The
 in-app/push title is worded per situation (like the email's `STALE_CTA_COPY`), and the email's
 "arkiveras efter 30 dagar" line only shows for `no_interest` / `select_receiver` / `select_fulfiller`.
+**"Behåll aktiv"** (`keep_item_open`, owner only) restarts the 30-day clock; returns false when the post is
+no longer active. Offered in the post's ⋯ menu (from the first reminder), as a button under those three
+reminders in the inbox thread, and as an email link `/feed?post=<id>&keepOpen=1`, which the feed runs
+once signed in (Trello #147, 2026-12-02).
 
 **Meddelanden is one inbox, one thread per post** (since 2026-11-28, Trello #100; replaced the
 Meddelanden/Aviseringar tabs). `usePostThreads` groups conversations and notifications by
