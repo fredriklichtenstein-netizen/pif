@@ -17,6 +17,7 @@ import { usePasswordReset } from "@/hooks/auth/usePasswordReset";
 // a single-email operation. A timeout here means "we don't know the outcome",
 // not "it failed": the request keeps running server-side regardless.
 const EMAIL_UPDATE_TIMEOUT_MS = 25000;
+const SOCIAL_NAMES = { apple: "Apple", google: "Google" } as const;
 
 interface PendingEmailChange {
   current_email: string;
@@ -28,7 +29,7 @@ interface PendingEmailChange {
 
 export function EmailPasswordSettings() {
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [email, setEmail] = useState("");
   const [currentEmail, setCurrentEmail] = useState("");
@@ -49,7 +50,8 @@ export function EmailPasswordSettings() {
   // the account can also sign in with email. Null = unknown, which keeps
   // the ordinary "change password" wording.
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);
-  const [hasGoogle, setHasGoogle] = useState(false);
+  // Social sign-ins linked to the account, named in the password texts.
+  const [socialProviders, setSocialProviders] = useState<string[]>([]);
 
   const refreshPendingEmailChange = async () => {
     const { data, error } = await (supabase.rpc as any)('get_pending_email_change');
@@ -65,7 +67,10 @@ export function EmailPasswordSettings() {
       if (!cancelled && data.user) {
         setEmail(data.user.email || "");
         setCurrentEmail(data.user.email || "");
-        setHasGoogle(!!data.user.identities?.some((i) => i.provider === "google"));
+        const linked = new Set(data.user.identities?.map((i) => i.provider));
+        setSocialProviders(
+          (["apple", "google"] as const).filter((p) => linked.has(p)).map((p) => SOCIAL_NAMES[p]),
+        );
       }
       const { data: pw, error: pwError } = await (supabase.rpc as any)('has_password');
       if (!cancelled && !pwError && typeof pw === "boolean") setHasPassword(pw);
@@ -154,6 +159,8 @@ export function EmailPasswordSettings() {
   };
 
   const noPassword = hasPassword === false;
+  // At most two names ("Apple och Google").
+  const providerList = socialProviders.join(i18n.language?.startsWith("en") ? " and " : " och ");
 
   return (
     <div className="space-y-8">
@@ -221,11 +228,13 @@ export function EmailPasswordSettings() {
           <h3 className="font-medium">{t('settings.change_password_title')}</h3>
           <p className="text-sm text-muted-foreground">
             {noPassword
-              ? t('settings.create_password_description', { email: currentEmail })
+              ? t('settings.create_password_description', { email: currentEmail, providers: providerList })
               : t('settings.change_password_description')}
           </p>
-          {hasGoogle && !noPassword && (
-            <p className="text-sm text-muted-foreground">{t('settings.also_google_sign_in')}</p>
+          {socialProviders.length > 0 && !noPassword && (
+            <p className="text-sm text-muted-foreground">
+              {t('settings.also_social_sign_in', { providers: providerList })}
+            </p>
           )}
         </div>
 
