@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
 /**
- * "Tillbaka" for pages that have no other way back (Trello #119). The
+ * "Tillbaka" for pages that have no other way back (Trello #119; used on
+ * /auth, which has no bottom nav). The
  * installed web app and the native app have no browser back button, so a page
  * without one is a dead end. Goes back in the app's history, or to `fallback`
  * when the page was opened directly (a link from an email, a fresh tab).
