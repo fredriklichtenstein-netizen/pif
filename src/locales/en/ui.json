@@ -34,6 +34,8 @@
     "keep_open": "Keep it open",
     "kept_open": "Kept active for 30 more days",
     "keep_open_failed": "Could not extend the post",
+    "keep_open_inactive": "The post is no longer active. You can republish it from the ⋯ menu.",
+    "keep_open_30": "Keep active for 30 more days",
     "delete_archived_item": "Delete archived pif",
     "loading_info": "Loading information...",
     "post_not_found": "Post not found",

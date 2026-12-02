@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { clearPostsCache } from "@/services/posts/optimized";
 import { formatRelativeTime } from "@/utils/formatDate";
 import { BlockUserMenuItem } from "@/components/blocking/BlockUserMenuItem";
+import { keepItemOpen } from "@/lib/keepItemOpen";
 
 interface ItemCardHeaderProps {
   postedBy: {
@@ -136,10 +137,9 @@ export function ItemCardHeader({
     if (isKeepingOpen) return;
     setIsKeepingOpen(true);
     try {
-      const numericId = typeof itemId === 'number' ? itemId : parseInt(String(itemId), 10);
-      const { error } = await (supabase as any).rpc('keep_item_open', { p_item_id: numericId });
-      if (error) throw error;
-      toast({ title: t('ui.kept_open') });
+      const result = await keepItemOpen(itemId);
+      if (result === 'error') throw new Error();
+      toast({ title: t(result === 'kept' ? 'ui.kept_open' : 'ui.keep_open_inactive') });
     } catch (err: any) {
       console.error('Keep open failed', err);
       toast({ title: t('ui.keep_open_failed'), description: err?.message, variant: 'destructive' });

@@ -51,6 +51,7 @@ import { useSharedRefresh } from '@/hooks/useSharedRefresh';
 import { DraftsList } from '@/components/drafts/DraftsList';
 import { DeepLinkedPost } from './DeepLinkedPost';
 import { supabase } from '@/integrations/supabase/client';
+import { keepItemOpen } from '@/lib/keepItemOpen';
 import type { Post } from '@/types/post';
 
 const FEED_SORT_STORAGE_KEY = 'feed_sort_mode';
@@ -122,7 +123,7 @@ export function OptimizedFeedContainer() {
   const dismissPinnedPost = useCallback(() => {
     setPinnedPostId(null);
     const next = new URLSearchParams(searchParams);
-    ['post', 'comment', 'selectReceiver'].forEach((k) => next.delete(k));
+    ['post', 'comment', 'selectReceiver', 'keepOpen'].forEach((k) => next.delete(k));
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
@@ -162,6 +163,28 @@ export function OptimizedFeedContainer() {
       cancelled = true;
     };
   }, [targetPostId, isLoggedIn, pinPost, setHideInactive]);
+
+  // /feed?post=<id>&keepOpen=1 -- the "Behåll aktiv i 30 dagar till" link in a
+  // stale-post reminder email (Trello #147): restart the post's 30-day clock
+  // once signed in (owner only; keep_item_open refuses anyone else), say so,
+  // and drop the flag so a reload doesn't repeat it.
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const keepOpenRequested = searchParams.get('keepOpen') === '1';
+  const keepOpenHandled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!keepOpenRequested || !isLoggedIn || !targetPostId || !/^\d+$/.test(targetPostId)) return;
+    if (keepOpenHandled.current === targetPostId) return;
+    keepOpenHandled.current = targetPostId;
+    const next = new URLSearchParams(searchParams);
+    next.delete('keepOpen');
+    setSearchParams(next, { replace: true });
+    keepItemOpen(targetPostId).then((result) => {
+      if (result === 'kept') toast({ title: t('ui.kept_open') });
+      else if (result === 'inactive') toast({ title: t('ui.keep_open_inactive') });
+      else toast({ title: t('ui.keep_open_failed'), variant: 'destructive' });
+    });
+  }, [keepOpenRequested, isLoggedIn, targetPostId, searchParams, setSearchParams, toast, t]);
 
   const bodyTargetPostId =
     deepLinkTarget && deepLinkTarget.id === targetPostId && (!deepLinkTarget.inactive || includeInactive)

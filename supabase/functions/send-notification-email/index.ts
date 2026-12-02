@@ -291,8 +291,10 @@ function buildEmail(type: string, data: Record<string, unknown>, unsubscribeUrl?
     // Posts with a chosen receiver/helper are never auto-archived (Trello #122,
     // _process_stale_items since 2026-11-22), so the warning only goes with
     // the cases that still can be.
+    // The link restarts the post's 30-day clock once the owner is signed in
+    // (the feed handles ?keepOpen=1 with keep_item_open; Trello #147).
     const archiveNote = ["no_interest", "select_receiver", "select_fulfiller"].includes(ctaKind)
-      ? `<p style="color:#6b7280; font-size: 14px;">Piffar och önskningar som inte avslutas arkiveras automatiskt efter 30 dagar.</p>`
+      ? `<p style="color:#6b7280; font-size: 14px;">Piffar och önskningar som inte avslutas arkiveras automatiskt efter 30 dagar. Vill du ha kvar inlägget längre? <a href="${escape(feedPostUrl(itemId, { keepOpen: "1" }))}" style="color: ${BRAND_TURQUOISE}; font-weight: 600;">Behåll aktiv i 30 dagar till</a></p>`
       : "";
     return {
       subject: heading,

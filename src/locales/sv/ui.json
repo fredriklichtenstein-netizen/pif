@@ -34,6 +34,8 @@
     "keep_open": "Behåll aktiv",
     "kept_open": "Fortsätter vara aktiv i 30 dagar till",
     "keep_open_failed": "Kunde inte förlänga inlägget",
+    "keep_open_inactive": "Inlägget är inte aktivt längre. Du kan återpublicera det i ⋯-menyn.",
+    "keep_open_30": "Behåll aktiv i 30 dagar till",
     "delete_archived_item": "Ta bort arkiverad pif",
     "loading_info": "Laddar information...",
     "post_not_found": "Posten hittades inte",
