@@ -465,8 +465,8 @@ export function useOptimizedFeed(options: { includeInactive?: boolean } = {}) {
     const pendingTimers = new Map<string, ReturnType<typeof setTimeout>>();
     const refreshCount = (
       itemId: string,
-      table: 'likes' | 'interests',
-      countKey: 'likesCount' | 'interestsCount',
+      table: 'interests',
+      countKey: 'interestsCount',
     ) => {
       const key = `${table}:${itemId}`;
       const existing = pendingTimers.get(key);
@@ -494,8 +494,8 @@ export function useOptimizedFeed(options: { includeInactive?: boolean } = {}) {
     };
 
     const handleInteraction = (
-      table: 'likes' | 'interests',
-      countKey: 'likesCount' | 'interestsCount',
+      table: 'interests',
+      countKey: 'interestsCount',
       payload: { eventType?: string; new?: any; old?: any },
     ) => {
       if (
@@ -543,6 +543,16 @@ export function useOptimizedFeed(options: { includeInactive?: boolean } = {}) {
           const itemId = payload?.new?.id ?? payload?.old?.id;
           if (itemId == null) return;
           const idStr = String(itemId);
+          // Saves are private (likes RLS: own rows only), so other people's
+          // saves never arrive as likes events. A trigger keeps the public
+          // items.saves_count instead, and its UPDATE carries the total
+          // (Trello #117).
+          const savesCount = payload?.new?.saves_count;
+          if (typeof savesCount === 'number' && visiblePostIdsRef.current.has(idStr)) {
+            useInitialCountsStore
+              .getState()
+              .setBulkCounts([{ itemId: idStr, likesCount: savesCount }]);
+          }
           // Both 'archived' and 'completed' are terminal for feed visibility.
           // items has REPLICA IDENTITY DEFAULT, so payload.old never carries
           // pif_status: compare with what this feed is showing instead. This
@@ -589,11 +599,6 @@ export function useOptimizedFeed(options: { includeInactive?: boolean } = {}) {
           setFeedVersion((version) => version + 1);
           invalidateOptimizedFeedQueries(queryClient);
         }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'likes' },
-        (payload) => handleInteraction('likes', 'likesCount', payload)
       )
       .on(
         'postgres_changes',
