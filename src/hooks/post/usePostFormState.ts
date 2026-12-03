@@ -80,6 +80,7 @@ export function usePostFormState(initialData?: any) {
           pickup_instructions: d?.pickup_instructions || "",
           phone: d?.phone || "",
           pickup_preference: d?.pickup_preference || "",
+          can_meet_elsewhere: !!d?.pickup_can_meet_elsewhere,
         };
         setProfileDefaults(defaults);
 
@@ -87,6 +88,17 @@ export function usePostFormState(initialData?: any) {
         // most people never have to pick it. Edits and drafts keep theirs,
         // and nothing is overwritten once the user has chosen a location.
         if (initialData?.id || initialData?.draftId) return;
+
+        // The profile's hand-over defaults (Trello #149) also start a new
+        // post: how to hand over and "Kan mötas upp". Neither is private
+        // (both show on the card), unlike door code, floor, etc., which stay
+        // behind "Använd mina standardinställningar". Only fills what the
+        // user hasn't touched yet.
+        setFormData((prev) => ({
+          ...prev,
+          pickup_preference: prev.pickup_preference || defaults.pickup_preference as PostFormData['pickup_preference'],
+          can_meet_elsewhere: prev.can_meet_elsewhere || !!defaults.can_meet_elsewhere,
+        }));
         const coords = parseCoordinates(d?.location_json);
         if (!d?.address || !coords) return;
         setFormData((prev) => {

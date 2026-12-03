@@ -288,6 +288,16 @@ export default function CreateProfile() {
       });
       if (rpcError) throw rpcError;
 
+      // complete_onboarding() predates this default (Trello #149) and keeps
+      // its signature for installed app builds, so it's written separately.
+      // A failure here only loses the default, not the onboarding.
+      if (pickupData.canMeetElsewhere) {
+        const { error: meetError } = await (supabase.from("profiles") as any)
+          .update({ pickup_can_meet_elsewhere: true })
+          .eq("id", user.id);
+        if (meetError) console.warn("saving pickup_can_meet_elsewhere failed", meetError);
+      }
+
       // Step 1 required the terms checkbox. Recorded after the profile
       // exists; if this one call fails, the one-time terms screen asks again
       // later instead of failing the whole onboarding.

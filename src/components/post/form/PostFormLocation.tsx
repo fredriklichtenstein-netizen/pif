@@ -101,7 +101,7 @@ export function PostFormLocation({
     phone: profileDefaults.phone || '',
   };
   const hasDefault = (f: PickupField) => defaultsMap[f].length > 0;
-  const anyDefault = profileDefaults.has_address || (Object.keys(defaultsMap) as PickupField[]).some(hasDefault);
+  const anyDefault = profileDefaults.has_address || !!profileDefaults.pickup_preference || !!profileDefaults.can_meet_elsewhere || (Object.keys(defaultsMap) as PickupField[]).some(hasDefault);
 
   const clearField = (f: PickupField) => {
     setFormData((prev) => {
@@ -165,6 +165,9 @@ export function PostFormLocation({
     const pref = profileDefaults.pickup_preference;
     if (pref) {
       setFormData((prev) => ({ ...prev, pickup_preference: pref as PostFormData['pickup_preference'] }));
+    }
+    if (profileDefaults.can_meet_elsewhere) {
+      setFormData((prev) => ({ ...prev, can_meet_elsewhere: true }));
     }
   };
 
