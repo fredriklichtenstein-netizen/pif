@@ -198,7 +198,7 @@ export function MessageItem({
           <SmilePlus className="h-4 w-4" />
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="w-auto rounded-full p-1">
+      <PopoverContent side="top" align="start" collisionPadding={12} className="w-auto rounded-full p-1">
         <div className="flex gap-0.5" role="group" aria-label={t("messages.react")}>
           {REACTION_EMOJIS.map((emoji) => (
             <button
