@@ -85,6 +85,7 @@ function ProfileEdit() {
           address: primaryAddr,
           countryCode: "+46",
           pickupPreference: (data as any).pickup_preference || "",
+          canMeetElsewhere: !!(data as any).pickup_can_meet_elsewhere,
           pickupAddress: mode === 'primary' ? primaryAddr : savedPickup,
           pickupAddressMode: mode,
           pickupDoorCode: (data as any).pickup_door_code || "",
@@ -154,6 +155,7 @@ function ProfileEdit() {
   phone: formData.phone || null,
   address: formData.address || null,
   pickup_preference: formData.pickupPreference || null,
+  pickup_can_meet_elsewhere: !!formData.canMeetElsewhere,
   pickup_address: formData.pickupPreference
     ? (formData.pickupAddressMode === 'custom'
         ? (formData.pickupAddress || null)

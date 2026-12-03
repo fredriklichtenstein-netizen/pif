@@ -7,7 +7,8 @@ export interface ProfileFormData {
   address: string;
   countryCode: string;
   dateOfBirth?: Date;
-  pickupPreference?: 'meetup' | 'leave_at_door' | '';
+  pickupPreference?: 'meetup' | 'leave_at_door' | 'flexible' | '';
+  canMeetElsewhere?: boolean;
   pickupAddress?: string;
   pickupAddressMode?: 'primary' | 'custom';
   pickupDoorCode?: string;

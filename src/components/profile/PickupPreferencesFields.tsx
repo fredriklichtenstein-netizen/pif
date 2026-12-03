@@ -2,11 +2,14 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { AddressInput } from "./address/AddressInput";
 import { useTranslation } from "react-i18next";
 
 export interface PickupPreferencesData {
-  pickupPreference?: 'meetup' | 'leave_at_door' | '';
+  pickupPreference?: 'meetup' | 'leave_at_door' | 'flexible' | '';
+  /** Default for a new post's "Kan mötas upp på annan plats" (Trello #149). */
+  canMeetElsewhere?: boolean;
   pickupAddress?: string;
   pickupAddressMode?: 'primary' | 'custom';
   pickupDoorCode?: string;
@@ -40,7 +43,7 @@ export function PickupPreferencesFields({ primaryAddress, formData, onChange }: 
         <RadioGroup
           value={formData.pickupPreference || ''}
           onValueChange={(value) =>
-            handleChange({ pickupPreference: value as 'meetup' | 'leave_at_door' })
+            handleChange({ pickupPreference: value as 'meetup' | 'leave_at_door' | 'flexible' })
           }
           className="flex flex-col gap-2"
         >
@@ -56,7 +59,26 @@ export function PickupPreferencesFields({ primaryAddress, formData, onChange }: 
               {t('profile.pickup_leave_at_door')}
             </Label>
           </div>
+          <div className="flex items-center gap-2">
+            <RadioGroupItem value="flexible" id="pp-flexible" />
+            <Label htmlFor="pp-flexible" className="font-normal cursor-pointer">
+              {t('post.pickup_flexible')}
+            </Label>
+          </div>
         </RadioGroup>
+      </div>
+
+      <div className="flex items-start gap-3 pt-2">
+        <Checkbox
+          id="pp-can-meet-elsewhere"
+          checked={!!formData.canMeetElsewhere}
+          onCheckedChange={(checked) => handleChange({ canMeetElsewhere: checked === true })}
+          className="mt-0.5"
+        />
+        <Label htmlFor="pp-can-meet-elsewhere" className="cursor-pointer space-y-1">
+          <span className="block text-sm font-medium">{t('post.can_meet_elsewhere')}</span>
+          <span className="block text-xs font-normal text-muted-foreground">{t('post.can_meet_elsewhere_hint')}</span>
+        </Label>
       </div>
 
       {formData.pickupPreference && (

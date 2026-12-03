@@ -68,6 +68,8 @@ export interface PickupProfileDefaults {
   pickup_instructions: string;
   phone: string;
   pickup_preference?: string;
+  /** Profile default for a new post's can_meet_elsewhere (Trello #149). */
+  can_meet_elsewhere?: boolean;
 }
 
 export interface Coordinates {

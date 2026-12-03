@@ -30,12 +30,14 @@ export function buildItemFields(formData: PostFormData) {
     // (meetup | leave_at_door | flexible). Anything else — including legacy
     // in-flight form state — is coerced to NULL so the insert/update never
     // fails on items_pickup_preference_check.
-    pickup_preference: (['meetup', 'leave_at_door', 'flexible'] as const).includes(
+    // Pifs only: the form hides both for wishes, and a new post may carry
+    // them from the profile defaults before the type is switched (#149).
+    pickup_preference: formData.item_type === 'offer' && (['meetup', 'leave_at_door', 'flexible'] as const).includes(
       formData.pickup_preference as any,
     )
       ? (formData.pickup_preference as 'meetup' | 'leave_at_door' | 'flexible')
       : null,
-    can_meet_elsewhere: !!formData.can_meet_elsewhere,
+    can_meet_elsewhere: formData.item_type === 'offer' && !!formData.can_meet_elsewhere,
     pickup_door_code: formData.pickup_door_code?.trim() || null,
     pickup_floor: formData.pickup_floor && formData.pickup_floor.trim() !== ''
       ? parseInt(formData.pickup_floor, 10)

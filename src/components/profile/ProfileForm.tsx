@@ -17,7 +17,8 @@ interface ProfileFormData {
   address: string;
   dateOfBirth?: Date;
   countryCode: string;
-  pickupPreference?: 'meetup' | 'leave_at_door' | '';
+  pickupPreference?: 'meetup' | 'leave_at_door' | 'flexible' | '';
+  canMeetElsewhere?: boolean;
   pickupAddress?: string;
   pickupAddressMode?: 'primary' | 'custom';
   pickupDoorCode?: string;
