@@ -247,6 +247,16 @@ export function MessageItem({
           </DropdownMenuItem>
         ) : (
           <>
+            {canReact && (
+              <DropdownMenuItem
+                // Wait for the menu to close (it hands focus back to its
+                // trigger) before opening the picker, or it closes at once.
+                onSelect={() => setTimeout(() => setPickerOpen(true), 150)}
+              >
+                <SmilePlus className="h-4 w-4 mr-2" />
+                {t("messages.react")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => setReportOpen(true)}>
               <Flag className="h-4 w-4 mr-2" />
               {t("messages.report_message", {
