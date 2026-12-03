@@ -8,13 +8,18 @@
 /version.json
   Cache-Control: no-store
 
-# Content-hashed by Vite, but NOT immutable: Cloudflare Pages answers a
-# missing /assets/ file with index.html (200, text/html), and this header
-# would make browsers keep that HTML for a year in place of the script
-# ("Kunde inte ladda sidan" on every reload, hit on staging 2026-11-20 after
-# a deploy). One hour bounds the damage; real files then revalidate (304).
+# Content-hashed by Vite, but NOT immutable. Two traps (hit 2026-11-20,
+# 11-24 and 12-03):
+# - Without public/assets/404.html, Pages answers a missing /assets/ file with
+#   index.html (200, text/html). Now it is a 404.
+# - The zone cache in front of the custom domains kept that answer for 4 h
+#   when a request reached Pages before a new deploy did ("Kunde inte ladda
+#   sidan" until a manual purge). Cloudflare-CDN-Cache-Control: no-store keeps
+#   the zone cache out of /assets/; Pages' own CDN still serves the files from
+#   the edge, and browsers keep them an hour (then revalidate, 304).
 /assets/*
   Cache-Control: public, max-age=3600
+  Cloudflare-CDN-Cache-Control: no-store
 
 # App link association files (iOS Universal Links / Android App Links). The
 # Apple file has no extension, so its type must be set here; both must be
