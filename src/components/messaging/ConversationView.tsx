@@ -152,10 +152,10 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
       completion.pifStatus === "archived") &&
     !reopenedAt;
 
-  // Emoji reactions (Trello #96): same rule as writing, so not in a closed
-  // or blocked chat.
+  // Emoji reactions (Trello #96): also in a finished chat (a thank-you after
+  // the hand-over is the typical case), never in a blocked one.
   const { byMessage: reactionsByMessage, react } = useMessageReactions(conversationId, currentUserId);
-  const canReact = !isBlockedConversation && !isClosed;
+  const canReact = !isBlockedConversation;
   const handleReact = async (messageId: string, emoji: Parameters<typeof react>[1]) => {
     const ok = await react(messageId, emoji);
     if (!ok) {
