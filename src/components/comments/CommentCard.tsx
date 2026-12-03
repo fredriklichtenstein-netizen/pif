@@ -13,7 +13,7 @@ import { useBlockStore } from "@/stores/blockStore";
 
 interface CommentCardProps {
   comment: Comment;
-  onLike: (commentId: string) => void;
+  onLike: (commentId: string, emoji?: string | null) => void;
   onDelete: (commentId: string) => void;
   onEdit: (commentId: string, newText: string) => void;
   onReply: (commentId: string, text: string) => void;
@@ -77,7 +77,7 @@ export function CommentCard({
               <p className="text-sm mt-1 text-left">{comment.text}</p>
             )}
 
-            <CommentInteractions likes={comment.likes} isLiked={comment.isLiked} onLike={() => onLike(comment.id)} onReply={() => setShowReplyInput(!showReplyInput)} readOnly={readOnly} />
+            <CommentInteractions comment={comment} canReact={!isCurrentUserAuthor} onReact={(emoji) => onLike(comment.id, emoji)} onReply={() => setShowReplyInput(!showReplyInput)} readOnly={readOnly} />
           </div>
         </div>
       </div>

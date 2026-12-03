@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { DEMO_MODE } from "@/config/demoMode";
+import { applyMyReaction } from "@/lib/commentReactions";
 
 export const useCommentInteractions = (
   comments: Comment[],
@@ -35,15 +36,20 @@ export const useCommentInteractions = (
     }));
   };
 
-  const handleLikeComment = async (commentId: string) => {
+  /**
+   * React to a comment (Trello #96). `emoji` sets or changes the viewer's
+   * reaction; the same emoji again, or null, removes it. Without an emoji it
+   * toggles 👍 (the old like).
+   */
+  const handleLikeComment = async (commentId: string, emoji?: string | null) => {
     const found = findComment(commentId);
     if (!found) return;
+    const mine = found.comment.myReaction ?? (found.comment.isLiked ? "👍" : null);
+    const target: string | null =
+      emoji === undefined ? (mine ? null : "👍") : emoji === null || emoji === mine ? null : emoji;
 
     if (DEMO_MODE) {
-      updateCommentInTree(commentId, (c) => {
-        const liked = !c.isLiked;
-        return { ...c, isLiked: liked, likes: liked ? c.likes + 1 : Math.max(0, c.likes - 1) };
-      });
+      updateCommentInTree(commentId, (c) => applyMyReaction(c, target));
       return;
     }
 
@@ -52,40 +58,38 @@ export const useCommentInteractions = (
       return;
     }
 
-    const wasLiked = found.comment.isLiked;
-    // Optimistic update
-    updateCommentInTree(commentId, (c) => ({
-      ...c,
-      isLiked: !wasLiked,
-      likes: !wasLiked ? c.likes + 1 : Math.max(0, c.likes - 1),
-    }));
+    updateCommentInTree(commentId, (c) => applyMyReaction(c, target));
 
     try {
       const numericId = parseInt(commentId, 10);
       if (isNaN(numericId)) throw new Error("Invalid comment id");
+      const db = supabase as any;
 
-      if (wasLiked) {
-        const { error } = await (supabase as any)
+      if (target === null) {
+        const { error } = await db
           .from('comment_likes')
           .delete()
           .eq('comment_id', numericId)
           .eq('user_id', user.id);
         if (error) throw error;
-      } else {
-        const { error } = await (supabase as any)
+      } else if (mine) {
+        const { error } = await db
           .from('comment_likes')
-          .insert({ comment_id: numericId, user_id: user.id });
+          .update({ emoji: target })
+          .eq('comment_id', numericId)
+          .eq('user_id', user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await db
+          .from('comment_likes')
+          .insert({ comment_id: numericId, user_id: user.id, emoji: target });
         // Ignore unique-violation duplicates.
         if (error && (error as any).code !== '23505') throw error;
       }
     } catch (err) {
-      console.error("comment like failed, reverting:", err);
-      // Revert on failure
-      updateCommentInTree(commentId, (c) => ({
-        ...c,
-        isLiked: wasLiked,
-        likes: wasLiked ? c.likes + 1 : Math.max(0, c.likes - 1),
-      }));
+      console.error("comment reaction failed, reverting:", err);
+      updateCommentInTree(commentId, (c) => applyMyReaction(c, mine));
+      toast({ title: t('messages.react_failed'), variant: "destructive" });
     }
   };
 

@@ -56,11 +56,11 @@ export const useCommentActions = (
 
   // Like handler — demo mode persists to local store, real mode delegates
   // to the DB-backed handler in useCommentInteractions.
-  const handleLikeComment = (commentId: string) => {
+  const handleLikeComment = (commentId: string, emoji?: string | null) => {
     if (DEMO_MODE) {
       toggleDemoCommentLike(itemId, commentId);
     }
-    baseLikeComment(commentId);
+    baseLikeComment(commentId, emoji);
   };
 
   // Enhanced delete comment handler to update the comments state properly

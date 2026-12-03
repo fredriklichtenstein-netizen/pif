@@ -27,7 +27,7 @@ interface CommentsPanelProps {
     avatar?: string;
   } | undefined;
   onAddComment: (text: string) => void;
-  onLike: (commentId: string) => void;
+  onLike: (commentId: string, emoji?: string | null) => void;
   onDelete: (commentId: string) => void;
   onEdit: (commentId: string, text: string) => void;
   onReply: (commentId: string, text: string) => void;
