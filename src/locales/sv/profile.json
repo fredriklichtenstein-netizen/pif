@@ -79,6 +79,7 @@
     "pickup_address_in_use": "Adress som används vid överlämning",
     "pickup_no_primary": "Ingen primär adress sparad ännu",
     "pickup_no_address_set": "Ingen adress vald",
+    "pickup_can_meet_elsewhere_hint": "Förvalt på dina nya piffar. Visar \"Kan mötas upp\" på inlägget i flödet.",
     "onboarding": {
       "step_indicator": "Steg {{current}} av {{total}}",
       "next": "Nästa",

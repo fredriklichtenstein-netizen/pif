@@ -79,6 +79,7 @@
     "pickup_address_in_use": "Address used for handover",
     "pickup_no_primary": "No primary address saved yet",
     "pickup_no_address_set": "No address selected",
+    "pickup_can_meet_elsewhere_hint": "Ticked on your new pifs. Shows \"Can meet up\" on the post in the feed.",
     "onboarding": {
       "step_indicator": "Step {{current}} of {{total}}",
       "next": "Next",
