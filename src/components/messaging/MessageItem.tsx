@@ -78,6 +78,7 @@ export function MessageItem({
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openPickerOnMenuClose = useRef(false);
 
   const isDeleted = !!message.deleted_at;
   const canReact = !!onReact && !isOwnMessage && !isDeleted;
@@ -236,7 +237,18 @@ export function MessageItem({
           <MoreVertical className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={isOwnMessage ? "end" : "start"}>
+      <DropdownMenuContent
+        align={isOwnMessage ? "end" : "start"}
+        // "Reagera": open the picker once the menu has closed, and keep the
+        // menu from handing focus back to its button (that focus move would
+        // count as outside the picker and close it again).
+        onCloseAutoFocus={(e) => {
+          if (!openPickerOnMenuClose.current) return;
+          openPickerOnMenuClose.current = false;
+          e.preventDefault();
+          setPickerOpen(true);
+        }}
+      >
         {isOwnMessage ? (
           <DropdownMenuItem
             onClick={() => setConfirmDelete(true)}
@@ -248,11 +260,7 @@ export function MessageItem({
         ) : (
           <>
             {canReact && (
-              <DropdownMenuItem
-                // Wait for the menu to close (it hands focus back to its
-                // trigger) before opening the picker, or it closes at once.
-                onSelect={() => setTimeout(() => setPickerOpen(true), 150)}
-              >
+              <DropdownMenuItem onSelect={() => { openPickerOnMenuClose.current = true; }}>
                 <SmilePlus className="h-4 w-4 mr-2" />
                 {t("messages.react")}
               </DropdownMenuItem>
