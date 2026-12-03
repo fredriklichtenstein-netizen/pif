@@ -745,6 +745,17 @@ A parallel staging pipeline exists so changes can be tested before touching prod
   bad copy) and reloads, at most once a minute per file; "Försök igen" does the same. The CSS
   check tests `--background` from `index.css`, because an HTML page served as CSS still gets a
   `<link>.sheet`.
+  **The zone cache kept it too** (2026-12-03, `skeleton-*.js`, Inkorg broken on staging for everyone
+  until Fredrik purged the URL): a request that reached Pages before the new deploy did got the
+  HTML fallback, and the zone cache in front of the custom domain served it as a 4 h `HIT`; the
+  self-repair's `cache: "reload"` doesn't get past that. Since then `public/assets/404.html` makes
+  a missing asset a real 404 (the nearest `404.html` wins; there is deliberately **no** top-level
+  `404.html`, which would switch off the SPA fallback for app routes), and `/assets/*` carries
+  `Cloudflare-CDN-Cache-Control: no-store`, so the zone cache stays out (`cf-cache-status:
+  BYPASS`). Pages' own CDN still serves assets from the edge, and browsers keep them an hour.
+  Don't add a zone Cache Rule for these hosts; Cloudflare advises against custom caching on
+  Pages. Symptom check: `curl -sI <host>/assets/<file>` should never show `text/html` with
+  status 200.
 - **Testing on staging as a user (since 2026-11-27, Fredrik's OK):** two staging-only accounts,
   *Testare A* / *Testare B* (`hej+staging-testare-a|b@pif.community`, ids `ad0857e1-…` /
   `4313c67b-…`, profiles complete, terms accepted, every email/push notification off).
