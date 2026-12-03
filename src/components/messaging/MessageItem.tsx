@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { sv, enUS } from "date-fns/locale";
 import { useTranslation } from "react-i18next";
-import { MoreVertical, Flag, Trash2 } from "lucide-react";
+import { MoreVertical, Flag, Trash2, SmilePlus } from "lucide-react";
 import type { Message, Profile } from "@/types/messaging";
 import { UserAvatar } from "./UserAvatar";
 import { splitPhoneNumbers } from "@/lib/phoneLinks";
@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ReportPostDialog } from "@/components/item/ReportPostDialog";
 import { BlockUserMenuItem } from "@/components/blocking/BlockUserMenuItem";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { REACTION_EMOJIS, type MessageReaction, type ReactionEmoji } from "@/hooks/useMessageReactions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,7 +36,14 @@ interface MessageItemProps {
   otherDisplayName?: string;
   itemId?: number | string | null;
   onDelete?: (messageId: string) => void | Promise<void>;
+  /** Reactions on this message (Trello #96). */
+  reactions?: MessageReaction[];
+  currentUserId?: string;
+  /** Set when the viewer may react (someone else's message, chat open). */
+  onReact?: (emoji: ReactionEmoji | null) => void;
 }
+
+const LONG_PRESS_MS = 450;
 
 /** Chat text with phone numbers as tel: links (messages and the pickup-details system message). */
 function linkPhones(text: string | null | undefined) {
@@ -57,6 +66,9 @@ export function MessageItem({
   otherDisplayName = "",
   itemId,
   onDelete,
+  reactions = [],
+  currentUserId,
+  onReact,
 }: MessageItemProps) {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language?.startsWith("sv") ? sv : enUS;
@@ -64,7 +76,32 @@ export function MessageItem({
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const isDeleted = !!message.deleted_at;
+  const canReact = !!onReact && !isOwnMessage && !isDeleted;
+  const myReaction = reactions.find((r) => r.user_id === currentUserId)?.emoji ?? null;
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  };
+  // Touch and hold the bubble opens the picker (the button does too).
+  const pressHandlers = canReact
+    ? {
+        onPointerDown: (e: React.PointerEvent) => {
+          if (e.pointerType === "mouse") return;
+          cancelPress();
+          pressTimer.current = setTimeout(() => setPickerOpen(true), LONG_PRESS_MS);
+        },
+        onPointerUp: cancelPress,
+        onPointerLeave: cancelPress,
+        onPointerCancel: cancelPress,
+        onContextMenu: (e: React.MouseEvent) => {
+          if (pressTimer.current || pickerOpen) e.preventDefault();
+        },
+      }
+    : {};
 
   if (message.is_system_message) {
     return (
@@ -84,7 +121,8 @@ export function MessageItem({
 
   const bubble = (
     <div
-      className={`max-w-[75%] rounded-lg p-3 ${
+      {...pressHandlers}
+      className={`max-w-full rounded-lg p-3 select-text ${
         isOwnMessage
           ? "bg-primary text-white rounded-br-none"
           : "bg-gray-100 text-gray-800 rounded-bl-none"
@@ -108,6 +146,80 @@ export function MessageItem({
         })}
       </div>
     </div>
+  );
+
+  const groups = (() => {
+    if (isDeleted || reactions.length === 0) return [];
+    const order: string[] = [];
+    const counts = new Map<string, number>();
+    for (const r of reactions) {
+      if (!counts.has(r.emoji)) order.push(r.emoji);
+      counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1);
+    }
+    return order.map((emoji) => ({ emoji, count: counts.get(emoji)!, mine: emoji === myReaction }));
+  })();
+
+  const chips = groups.length > 0 && (
+    <div className={`-mt-2 flex flex-wrap gap-1 px-2 ${isOwnMessage ? "justify-end" : "justify-start"}`}>
+      {groups.map((g) => {
+        const label = g.mine
+          ? t("messages.reaction_by_you", { emoji: g.emoji })
+          : t("messages.reaction_by_other", { emoji: g.emoji, name: isOwnMessage ? otherDisplayName : "" });
+        const content = (
+          <>
+            <span aria-hidden>{g.emoji}</span>
+            {g.count > 1 && <span className="ml-0.5 text-xs text-muted-foreground">{g.count}</span>}
+          </>
+        );
+        const cls = `relative inline-flex items-center rounded-full border bg-background px-1.5 py-0.5 text-sm leading-none shadow-sm ${
+          g.mine ? "border-primary" : "border-border"
+        }`;
+        return g.mine && onReact ? (
+          <button key={g.emoji} type="button" className={cls} aria-label={label} onClick={() => onReact(null)}>
+            {content}
+          </button>
+        ) : (
+          <span key={g.emoji} className={cls} aria-label={label} role="img">
+            {content}
+          </span>
+        );
+      })}
+    </div>
+  );
+
+  const picker = canReact && (
+    <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("messages.react")}
+          className="opacity-70 hover:opacity-100 md:opacity-50 md:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 rounded-full hover:bg-muted text-muted-foreground"
+        >
+          <SmilePlus className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-auto rounded-full p-1">
+        <div className="flex gap-0.5" role="group" aria-label={t("messages.react")}>
+          {REACTION_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              aria-pressed={myReaction === emoji}
+              aria-label={emoji}
+              onClick={() => {
+                setPickerOpen(false);
+                onReact?.(emoji);
+              }}
+              className={`h-10 w-10 rounded-full text-2xl leading-none transition-transform hover:scale-110 ${
+                myReaction === emoji ? "bg-primary/15" : "hover:bg-muted"
+              }`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 
   // Menu hidden once a message is deleted — no further actions possible.
@@ -178,7 +290,11 @@ export function MessageItem({
       )}
 
       {isOwnMessage && menu}
-      {bubble}
+      <div className={`flex max-w-[75%] flex-col ${isOwnMessage ? "items-end" : "items-start"}`}>
+        {bubble}
+        {chips}
+      </div>
+      {!isOwnMessage && picker}
       {!isOwnMessage && menu}
 
       {!isOwnMessage && itemId != null && (
