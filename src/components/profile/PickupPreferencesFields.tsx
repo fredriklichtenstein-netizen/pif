@@ -77,7 +77,7 @@ export function PickupPreferencesFields({ primaryAddress, formData, onChange }: 
         />
         <Label htmlFor="pp-can-meet-elsewhere" className="cursor-pointer space-y-1">
           <span className="block text-sm font-medium">{t('post.can_meet_elsewhere')}</span>
-          <span className="block text-xs font-normal text-muted-foreground">{t('post.can_meet_elsewhere_hint')}</span>
+          <span className="block text-xs font-normal text-muted-foreground">{t('profile.pickup_can_meet_elsewhere_hint')}</span>
         </Label>
       </div>
 
