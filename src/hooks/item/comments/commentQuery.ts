@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatCommentFromDB } from "../utils/commentFormatters";
 import { Comment } from "@/types/comment";
 import { getProfileEmbedColumns } from "@/services/profile/publicColumns";
+import { fetchCommentReactions, reactionSummaryFor, type CommentReactionSummary } from "@/lib/commentReactions";
 
 export async function runCommentQuery(
   numericItemId: number,
@@ -23,25 +24,13 @@ export async function runCommentQuery(
   }
   if (!data) return [];
 
-  // Load like counts + the user's own like state for these comments
+  // Reactions (comment_likes rows with an emoji) + the viewer's own.
   const commentIds = data.map((c: any) => c.id);
-  let likeCountByComment = new Map<number, number>();
-  let likedByMe = new Set<number>();
-  if (commentIds.length > 0) {
-    try {
-      const { data: likes } = await (supabase as any)
-        .from('comment_likes')
-        .select('comment_id, user_id')
-        .in('comment_id', commentIds);
-      if (Array.isArray(likes)) {
-        for (const l of likes as Array<{ comment_id: number; user_id: string }>) {
-          likeCountByComment.set(l.comment_id, (likeCountByComment.get(l.comment_id) ?? 0) + 1);
-          if (userId && l.user_id === userId) likedByMe.add(l.comment_id);
-        }
-      }
-    } catch (e) {
-      // Table may not yet exist (migration pending) — ignore.
-    }
+  let reactionMap = new Map<number, CommentReactionSummary>();
+  try {
+    reactionMap = await fetchCommentReactions(commentIds, userId);
+  } catch {
+    // Counts are best-effort; the comments still show.
   }
 
   // Build flat list with likes/isLiked filled in.
@@ -49,8 +38,7 @@ export async function runCommentQuery(
     const base = formatCommentFromDB(c, c.user_id === userId);
     return {
       ...base,
-      likes: likeCountByComment.get(c.id) ?? 0,
-      isLiked: likedByMe.has(c.id),
+      ...reactionSummaryFor(reactionMap, c.id),
       _parentId: c.parent_id ?? null,
       _id: c.id,
     };

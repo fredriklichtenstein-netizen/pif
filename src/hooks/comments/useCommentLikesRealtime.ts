@@ -2,13 +2,16 @@ import { useEffect, useRef } from "react";
 import { Comment } from "@/types/comment";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { subscribeCommentLikes } from "@/services/realtime/commentLikesManager";
+import { fetchCommentReactions, withReactionSummaries } from "@/lib/commentReactions";
 
 /**
- * Subscribe to comment_likes changes for the comments currently in view.
- * Updates `likes` and `isLiked` in place via setComments — no refetch.
+ * Keep comment reactions (comment_likes rows with an emoji) live for the
+ * comments in view. Any insert/update for one of them, or any delete (deletes
+ * arrive with the row id only), triggers one debounced re-read of their
+ * reactions, so counts are always the database's, also after our own
+ * optimistic update.
  *
- * Uses the shared global comment_likes channel — every mounted instance
- * fans off the same Supabase subscription instead of opening its own.
+ * Uses the shared global comment_likes channel.
  */
 export const useCommentLikesRealtime = (
   itemId: string,
@@ -18,55 +21,51 @@ export const useCommentLikesRealtime = (
   const { user } = useGlobalAuth();
   const commentsRef = useRef(comments);
   commentsRef.current = comments;
+  const setRef = useRef(setComments);
+  setRef.current = setComments;
 
   useEffect(() => {
     if (!itemId) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    const ids = () => {
+      const out: string[] = [];
+      for (const c of commentsRef.current) {
+        out.push(c.id);
+        for (const r of c.replies ?? []) out.push(r.id);
+      }
+      return out.filter((id) => /^\d+$/.test(String(id)));
+    };
+
+    const refresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(async () => {
+        timer = null;
+        const list = ids();
+        if (list.length === 0) return;
+        try {
+          const map = await fetchCommentReactions(list, user?.id);
+          if (!cancelled) setRef.current(withReactionSummaries(commentsRef.current, map));
+        } catch {
+          /* best-effort; the next event or load corrects it */
+        }
+      }, 400);
+    };
 
     const unsubscribe = subscribeCommentLikes((payload: any) => {
-      const row = payload.new ?? payload.old;
-      if (!row?.comment_id) return;
-      const targetId = String(row.comment_id);
-      const isInsert = payload.eventType === "INSERT";
-      const isDelete = payload.eventType === "DELETE";
-      if (!isInsert && !isDelete) return;
-
-      const list = commentsRef.current;
-      const findInTree = (): Comment | undefined => {
-        for (const c of list) {
-          if (c.id === targetId) return c;
-          const r = c.replies?.find(r => r.id === targetId);
-          if (r) return r;
-        }
-        return undefined;
-      };
-      const target = findInTree();
-      if (!target) return;
-
-      const isMine = !!user?.id && row.user_id === user.id;
-      // Skip if our own optimistic update has already applied this change.
-      if (isMine && ((isInsert && target.isLiked) || (isDelete && !target.isLiked))) {
+      if (payload.eventType === "DELETE") {
+        refresh();
         return;
       }
-
-      const updateNode = (c: Comment): Comment => {
-        if (c.id !== targetId) return c;
-        const next = { ...c };
-        next.likes = Math.max(0, c.likes + (isInsert ? 1 : -1));
-        if (isMine) next.isLiked = isInsert;
-        return next;
-      };
-
-      setComments(
-        list.map(c => {
-          if (c.id === targetId) return updateNode(c);
-          if (c.replies?.some(r => r.id === targetId)) {
-            return { ...c, replies: c.replies.map(updateNode) };
-          }
-          return c;
-        })
-      );
+      const commentId = payload.new?.comment_id;
+      if (commentId != null && ids().includes(String(commentId))) refresh();
     });
 
-    return unsubscribe;
-  }, [itemId, user?.id, setComments]);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [itemId, user?.id]);
 };
