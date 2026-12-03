@@ -194,9 +194,11 @@ export function MessageItem({
         <button
           type="button"
           aria-label={t("messages.react")}
-          className="opacity-70 hover:opacity-100 md:opacity-50 md:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 rounded-full hover:bg-muted text-muted-foreground"
+          title={t("messages.react")}
+          // Fully visible (it was easy to miss at half opacity on desktop).
+          className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
         >
-          <SmilePlus className="h-4 w-4" />
+          <SmilePlus className="h-5 w-5" />
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" collisionPadding={12} className="w-auto rounded-full p-1">
