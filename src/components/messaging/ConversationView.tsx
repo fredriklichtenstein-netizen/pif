@@ -48,6 +48,7 @@ import type { WithdrawCopy } from "@/hooks/item/useWithdrawInterestConfirm";
 import { withdrawPreSelectionInterest } from "@/hooks/item/interest/withdrawPreSelection";
 import { usePifCompletion } from "@/hooks/usePifCompletion";
 import { useToast } from "@/hooks/use-toast";
+import { useMessageReactions } from "@/hooks/useMessageReactions";
 import { supabase } from "@/integrations/supabase/client";
 import { safeGetItem, safeSetItem, safeRemoveItem } from "@/utils/safeStorage";
 import { feedPostPath } from "@/lib/feedLinks";
@@ -150,6 +151,17 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
       completion.pifStatus === "completed" ||
       completion.pifStatus === "archived") &&
     !reopenedAt;
+
+  // Emoji reactions (Trello #96): same rule as writing, so not in a closed
+  // or blocked chat.
+  const { byMessage: reactionsByMessage, react } = useMessageReactions(conversationId, currentUserId);
+  const canReact = !isBlockedConversation && !isClosed;
+  const handleReact = async (messageId: string, emoji: Parameters<typeof react>[1]) => {
+    const ok = await react(messageId, emoji);
+    if (!ok) {
+      toast({ variant: "destructive", title: t("messages.react_failed") });
+    }
+  };
 
   // The reopen-request option is only offered for a *completed* exchange
   // (not archived), and only within 7 days of both parties confirming.
@@ -646,6 +658,13 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
                   otherDisplayName={otherName}
                   itemId={item?.id}
                   onDelete={deleteMessage}
+                  reactions={reactionsByMessage.get(Number(entry.message.id))}
+                  currentUserId={currentUserId}
+                  onReact={
+                    canReact && !entry.message.is_system_message
+                      ? (emoji) => handleReact(entry.message.id, emoji)
+                      : undefined
+                  }
                 />
               ),
             )}

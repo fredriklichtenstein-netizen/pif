@@ -684,7 +684,11 @@
     "online": "Online",
     "last_seen": "Last seen {{time}}",
     "completed_badge": "Completed",
-    "open_post": "View the post"
+    "open_post": "View the post",
+    "react": "React",
+    "react_failed": "Couldn't save the reaction",
+    "reaction_by_you": "{{emoji}} – your reaction, tap to remove",
+    "reaction_by_other": "{{emoji}} from {{name}}"
   },
   "map": {
     "show_in_feed": "Show in feed",

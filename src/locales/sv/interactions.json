@@ -684,7 +684,11 @@
     "online": "Online",
     "last_seen": "Senast aktiv {{time}}",
     "completed_badge": "Avslutad",
-    "open_post": "Visa inlägget"
+    "open_post": "Visa inlägget",
+    "react": "Reagera",
+    "react_failed": "Kunde inte spara reaktionen",
+    "reaction_by_you": "{{emoji}} – din reaktion, tryck för att ta bort",
+    "reaction_by_other": "{{emoji}} från {{name}}"
   },
   "map": {
     "show_in_feed": "Visa i flödet",
