@@ -12,6 +12,8 @@ import { validateAuthForm } from "./FormValidation";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { NativeSignInButtons } from "./NativeSignInButtons";
 import { Capacitor } from "@capacitor/core";
+import { getLastSignInMethod } from "@/lib/lastSignInMethod";
+import { LastUsedBadge } from "./LastUsedBadge";
 
 interface SignInFormProps {
   loading: boolean;
@@ -38,6 +40,7 @@ export function SignInForm({
   const [resetError, setResetError] = useState<string | null>(null);
   const [requestTimeout, setRequestTimeout] = useState<NodeJS.Timeout | null>(null);
   const [timeoutWarning, setTimeoutWarning] = useState<string | null>(null);
+  const [lastUsed] = useState(getLastSignInMethod);
 
   useEffect(() => {
     if (error) {
@@ -115,7 +118,11 @@ export function SignInForm({
         </p>
       </div>
 
-      {Capacitor.isNativePlatform() ? <NativeSignInButtons /> : <GoogleSignInButton />}
+      {Capacitor.isNativePlatform() ? (
+        <NativeSignInButtons lastUsed={lastUsed} />
+      ) : (
+        <GoogleSignInButton lastUsed={lastUsed === "google"} />
+      )}
 
       {displayError && (
         <Alert variant={timeoutWarning ? "default" : "destructive"}>
@@ -187,7 +194,8 @@ export function SignInForm({
           </div>
         )}
 
-        <div>
+        <div className="relative">
+          {lastUsed === "email" && <LastUsedBadge />}
           <Button
             type="submit"
             className="w-full flex justify-center py-2 px-4 bg-green-500 hover:bg-green-600"

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getAuthErrorMessage, isNetworkError } from "./authErrorHandlers";
 import { usePasswordReset } from "./usePasswordReset";
 import { useTranslation } from "react-i18next";
+import { setLastSignInMethod } from "@/lib/lastSignInMethod";
 
 export function useSignIn() {
   const navigate = useNavigate();
@@ -61,6 +62,7 @@ export function useSignIn() {
         return false;
       }
 
+      setLastSignInMethod("email");
       return await handleSuccessfulSignIn(data.user.id);
     } catch (error) {
       console.error("Unexpected error during sign in:", error);
