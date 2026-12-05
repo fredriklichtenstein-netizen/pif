@@ -10,13 +10,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { useCommentsReadOnly } from "./CommentsReadOnly";
 import { useBlockStore } from "@/stores/blockStore";
+import { splitMentions, type CommentMentionPick } from "@/lib/commentMentions";
 
 interface CommentCardProps {
   comment: Comment;
   onLike: (commentId: string, emoji?: string | null) => void;
   onDelete: (commentId: string) => void;
   onEdit: (commentId: string, newText: string) => void;
-  onReply: (commentId: string, text: string) => void;
+  onReply: (commentId: string, text: string, mentions?: CommentMentionPick[]) => void;
   onReport: (commentId: string) => void;
   currentUser?: string;
   level?: number;
@@ -45,8 +46,8 @@ export function CommentCard({
 
   const handleSaveEdit = () => { onEdit(comment.id, editedText); setIsEditing(false); };
 
-  const handleReply = (text: string) => {
-    onReply(rootId, text);
+  const handleReply = (text: string, mentions?: CommentMentionPick[]) => {
+    onReply(rootId, text, mentions);
     setShowReplyInput(false);
   };
 
@@ -74,7 +75,15 @@ export function CommentCard({
             {isEditing ? (
               <CommentEditor text={editedText} onTextChange={setEditedText} onSave={handleSaveEdit} onCancel={() => setIsEditing(false)} />
             ) : (
-              <p className="text-sm mt-1 text-left">{comment.text}</p>
+              <p className="text-sm mt-1 text-left whitespace-pre-wrap break-words">
+                {splitMentions(comment.text, comment.mentions).map((part, i) =>
+                  part.mention ? (
+                    <span key={i} className="font-semibold text-primary">{part.text}</span>
+                  ) : (
+                    <span key={i}>{part.text}</span>
+                  ),
+                )}
+              </p>
             )}
 
             <CommentInteractions comment={comment} canReact={!isCurrentUserAuthor} onReact={(emoji) => onLike(comment.id, emoji)} onReply={() => setShowReplyInput(!showReplyInput)} readOnly={readOnly} />

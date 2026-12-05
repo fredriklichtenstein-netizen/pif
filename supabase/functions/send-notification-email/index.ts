@@ -51,6 +51,7 @@ const PREFERENCE_KEY: Record<string, string> = {
   new_message_digest: "email_messages",
   comment_reply: "email_mentions",
   thread_comment: "email_mentions",
+  comment_mention: "email_mentions",
   post_commented: "email_item_updates",
   feature_announcement: "email_announcements",
   stale_item_reminder: "email_item_updates",
@@ -262,7 +263,9 @@ function buildEmail(type: string, data: Record<string, unknown>, unsubscribeUrl?
         ? `${commenterName} svarade på din kommentar`
         : commentType === "thread_comment"
           ? `${commenterName} kommenterade i en tråd du är med i`
-          : `${commenterName} kommenterade "${itemTitle}"`;
+          : commentType === "comment_mention"
+            ? `${commenterName} taggade dig i en kommentar i "${itemTitle}"`
+            : `${commenterName} kommenterade "${itemTitle}"`;
 
     return {
       subject: headline,

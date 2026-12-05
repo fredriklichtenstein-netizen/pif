@@ -29,6 +29,18 @@ const withProfile = async (row: any) => {
   return { ...row, profiles: profile ?? null };
 };
 
+// Tagged first names (Trello #87): the rows are written in the same
+// transaction as the comment, so they exist when realtime reports it.
+const mentionsFor = async (row: any): Promise<string[] | undefined> => {
+  if (!row?.id || typeof row.content !== 'string' || !row.content.includes('@')) return undefined;
+  const { data } = await (supabase as any)
+    .from('comment_mentions')
+    .select('profiles(first_name)')
+    .eq('comment_id', row.id);
+  const names = Array.isArray(data) ? data.map((m: any) => m?.profiles?.first_name).filter(Boolean) : [];
+  return names.length ? names : undefined;
+};
+
 const POLL_INTERVAL_MIN_MS = 15000;
 const POLL_INTERVAL_MAX_MS = 120000;
 
@@ -100,6 +112,7 @@ export const useCommentRealtime = (
     const list = commentsRef.current;
     const setList = setCommentsRef.current;
     const formattedComment = formatCommentFromDB(commentWithProfile, commentWithProfile.user_id === myId);
+    formattedComment.mentions = await mentionsFor(commentWithProfile);
     const parentId = commentWithProfile.parent_id ? String(commentWithProfile.parent_id) : null;
 
     if (parentId) {
@@ -132,12 +145,12 @@ export const useCommentRealtime = (
     const formatted = formatCommentFromDB(commentWithProfile, commentWithProfile.user_id === myId);
     const targetId = String(commentWithProfile.id);
     setList(list.map(c => {
-      if (c.id === targetId) return { ...formatted, replies: c.replies, likes: c.likes, isLiked: c.isLiked };
+      if (c.id === targetId) return { ...formatted, replies: c.replies, likes: c.likes, isLiked: c.isLiked, reactions: c.reactions, myReaction: c.myReaction, mentions: c.mentions };
       if (c.replies?.some(r => r.id === targetId)) {
         return {
           ...c,
           replies: c.replies.map(r =>
-            r.id === targetId ? { ...formatted, likes: r.likes, isLiked: r.isLiked } : r
+            r.id === targetId ? { ...formatted, likes: r.likes, isLiked: r.isLiked, reactions: r.reactions, myReaction: r.myReaction, mentions: r.mentions } : r
           ),
         };
       }

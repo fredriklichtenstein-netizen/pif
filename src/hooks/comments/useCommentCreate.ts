@@ -12,6 +12,7 @@ import { useDemoInteractionsStore } from "@/stores/demoInteractionsStore";
 import { safeParseJSON, safeStringify } from "@/utils/safeStorage";
 
 import { useInitialCountsStore } from "@/stores/initialCountsStore";
+import { mentionsStillInText, type CommentMentionPick } from "@/lib/commentMentions";
 
 export const useCommentCreate = (
   itemId: string,
@@ -33,7 +34,11 @@ export const useCommentCreate = (
   const formatUserName = (fullName: string): string => fullName || 'User';
 
   // Add a new comment (or reply when parentId is provided)
-  const handleAddComment = async (text: string, parentId?: string) => {
+  const handleAddComment = async (
+    text: string,
+    parentId?: string,
+    mentions?: CommentMentionPick[],
+  ) => {
     if (!text.trim()) return;
     if (!currentUser || !currentUser.id) return;
     if (!DEMO_MODE && !ensureTermsAccepted()) return;
@@ -110,20 +115,15 @@ export const useCommentCreate = (
       const numericItemId = parseInt(itemId, 10);
       if (isNaN(numericItemId)) throw new Error(`Invalid item ID: ${itemId}`);
 
-      const insertPayload: any = {
-        item_id: numericItemId,
-        user_id: currentUser.id,
-        content: text.trim(),
-      };
+      let numericParentId: number | null = null;
       if (parentId) {
-        const numericParentId = parseInt(parentId, 10);
-        if (!isNaN(numericParentId)) insertPayload.parent_id = numericParentId;
+        const n = parseInt(parentId, 10);
+        if (!isNaN(n)) numericParentId = n;
       }
+      const content = text.trim();
+      const tagged = mentionsStillInText(content, mentions);
 
-      const { data, error } = await supabase
-        .from('comments')
-        .insert(insertPayload)
-        .select(`
+      const selectCols = `
           id,
           content,
           created_at,
@@ -134,13 +134,37 @@ export const useCommentCreate = (
             last_name,
             avatar_url
           )
-        `)
-        .single();
+        `;
+
+      let data: any = null;
+      let error: any = null;
+      if (tagged.length > 0) {
+        // Tags go through add_comment, which checks each one and notifies
+        // the tagged people (Trello #87). Untagged comments keep the plain
+        // insert.
+        const { data: newId, error: rpcError } = await (supabase.rpc as any)("add_comment", {
+          p_item_id: numericItemId,
+          p_content: content,
+          p_parent_id: numericParentId,
+          p_mentions: tagged.map((m) => m.id),
+        });
+        if (rpcError) throw rpcError;
+        ({ data, error } = await supabase.from('comments').select(selectCols).eq('id', newId).single());
+      } else {
+        const insertPayload: any = {
+          item_id: numericItemId,
+          user_id: currentUser.id,
+          content,
+        };
+        if (numericParentId != null) insertPayload.parent_id = numericParentId;
+        ({ data, error } = await supabase.from('comments').insert(insertPayload).select(selectCols).single());
+      }
 
       if (error) throw error;
 
       if (data) {
         const newComment = formatCommentFromDB(data as any, true);
+        if (tagged.length > 0) newComment.mentions = tagged.map((m) => m.name);
         let added = false;
 
         if (parentId) {

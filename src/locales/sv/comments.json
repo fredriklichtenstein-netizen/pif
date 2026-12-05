@@ -1,4 +1,3 @@
-
 {
   "comments": {
     "title": "Kommentarer",
@@ -16,6 +15,11 @@
     "reply": "Svara",
     "edit": "Redigera",
     "delete": "Ta bort",
-    "report": "Rapportera"
+    "report": "Rapportera",
+    "mention_button": "Tagga någon",
+    "mention_list": "Tagga någon",
+    "mention_loading": "Hämtar…",
+    "mention_none": "Du kan tagga inläggets ägare och de som har kommenterat eller visat intresse.",
+    "mention_owner": "Ägare"
   }
 }

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { Comment } from "@/types/comment";
 import { useCommentCreate } from "./useCommentCreate";
+import type { CommentMentionPick } from "@/lib/commentMentions";
 import { useCommentDelete } from "./useCommentDelete";
 import { useCommentEdit } from "./useCommentEdit";
 import { useCommentInteractions } from "./useCommentInteractions";
@@ -52,7 +53,8 @@ export const useCommentActions = (
 
   // Replies are persisted through the same DB-backed creation path as
   // top-level comments — they appear in realtime for everyone.
-  const handleReplyToComment = (commentId: string, text: string) => handleAddComment(text, commentId);
+  const handleReplyToComment = (commentId: string, text: string, mentions?: CommentMentionPick[]) =>
+    handleAddComment(text, commentId, mentions);
 
   // Like handler — demo mode persists to local store, real mode delegates
   // to the DB-backed handler in useCommentInteractions.

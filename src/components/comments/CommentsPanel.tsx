@@ -9,6 +9,7 @@ import { RefreshCw, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Comment } from "@/types/comment";
 import { useCommentsReadOnly } from "./CommentsReadOnly";
+import type { CommentMentionPick } from "@/lib/commentMentions";
 
 interface CommentsPanelProps {
   user?: {
@@ -26,11 +27,11 @@ interface CommentsPanelProps {
     name?: string;
     avatar?: string;
   } | undefined;
-  onAddComment: (text: string) => void;
+  onAddComment: (text: string, mentions?: CommentMentionPick[]) => void;
   onLike: (commentId: string, emoji?: string | null) => void;
   onDelete: (commentId: string) => void;
   onEdit: (commentId: string, text: string) => void;
-  onReply: (commentId: string, text: string) => void;
+  onReply: (commentId: string, text: string, mentions?: CommentMentionPick[]) => void;
   onReport: (commentId: string) => void;
   refreshComments: () => void;
   newCommentId?: string | null;

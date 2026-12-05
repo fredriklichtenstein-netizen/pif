@@ -16,6 +16,8 @@ export interface Comment {
   reactions?: { emoji: string; count: number }[];
   /** The viewer's own reaction, if any. */
   myReaction?: string | null;
+  /** First names tagged in the text ("@name"), for highlighting (Trello #87). */
+  mentions?: string[];
   replies: Comment[];
   isOwn: boolean;
   isPending?: boolean; // Add this flag to show comments that haven't been sent to server

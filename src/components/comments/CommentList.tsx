@@ -1,4 +1,5 @@
 
+import type { CommentMentionPick } from "@/lib/commentMentions";
 import { useEffect, useRef } from "react";
 import { Comment } from "@/types/comment";
 import { CommentCard } from "./CommentCard";
@@ -11,7 +12,7 @@ interface CommentListProps {
   onLike: (commentId: string, emoji?: string | null) => void;
   onDelete: (commentId: string) => void;
   onEdit: (commentId: string, newText: string) => void;
-  onReply: (commentId: string, text: string) => void;
+  onReply: (commentId: string, text: string, mentions?: CommentMentionPick[]) => void;
   onReport: (commentId: string) => void;
   newCommentId?: string | null;
 }
