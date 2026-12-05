@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { setLastSignInMethod } from "@/lib/lastSignInMethod";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -107,6 +108,7 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
     nonce: rawNonce,
   });
   if (error) throw error;
+  setLastSignInMethod(provider);
 
   if (provider === "apple" && appleCode) storeAppleToken(appleCode);
   if (appleName) await saveAppleName(appleName);

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { setLastSignInMethod } from "@/lib/lastSignInMethod";
+import { LastUsedBadge } from "./LastUsedBadge";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -47,7 +49,14 @@ async function sha256Hex(input: string) {
  * suppress it. Either way a click opens Google's account chooser, which
  * offers "Use another account".
  */
-export function GoogleSignInButton({ personalized = true }: { personalized?: boolean }) {
+export function GoogleSignInButton({
+  personalized = true,
+  lastUsed = false,
+}: {
+  personalized?: boolean;
+  /** Show "Senast använd" on the button (sign-in form only). */
+  lastUsed?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +87,8 @@ export function GoogleSignInButton({ personalized = true }: { personalized?: boo
             if (error) {
               console.error("[GoogleSignIn] signInWithIdToken failed:", error);
               setError(t("auth.google_failed"));
+            } else {
+              setLastSignInMethod("google");
             }
           },
         });
@@ -103,10 +114,13 @@ export function GoogleSignInButton({ personalized = true }: { personalized?: boo
 
   return (
     <div className="space-y-2">
-      <div
-        ref={containerRef}
-        className={`flex justify-center min-h-[44px] ${busy ? "opacity-50 pointer-events-none" : ""}`}
-      />
+      <div className="relative">
+        <div
+          ref={containerRef}
+          className={`flex justify-center min-h-[44px] ${busy ? "opacity-50 pointer-events-none" : ""}`}
+        />
+        {lastUsed && <LastUsedBadge />}
+      </div>
       {error && <p className="text-center text-sm text-destructive">{error}</p>}
       <div className="relative py-2">
         <div className="absolute inset-0 flex items-center">
