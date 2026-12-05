@@ -35,6 +35,8 @@ interface Props {
   onUserLocationChange: (loc: [number, number] | null) => void;
   onlyInterested: boolean;
   onOnlyInterestedChange: (v: boolean) => void;
+  onlyCommented: boolean;
+  onOnlyCommentedChange: (v: boolean) => void;
   hideOwnPosts: boolean;
   onHideOwnPostsChange: (v: boolean) => void;
   onResetAll: () => void;
@@ -59,6 +61,8 @@ export function MapFiltersSheet({
   onUserLocationChange,
   onlyInterested,
   onOnlyInterestedChange,
+  onlyCommented,
+  onOnlyCommentedChange,
   hideOwnPosts,
   onHideOwnPostsChange,
   onResetAll,
@@ -83,6 +87,7 @@ export function MapFiltersSheet({
     // distance-based filtering is actually active.
     (!distanceIsDefault ? 1 : 0) +
     (onlyInterested ? 1 : 0) +
+    (onlyCommented ? 1 : 0) +
     (hideOwnPosts ? 1 : 0);
 
   const hasActive = activeCount > 0;
@@ -289,6 +294,29 @@ export function MapFiltersSheet({
                 <span
                   className={`pointer-events-none absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform ${
                     onlyInterested ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </section>
+          )}
+
+          {/* Kommenterade toggle (Trello #92) */}
+          {user && (
+            <section className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold">
+                {t("map.only_commented", "Mina kommenterade")}
+              </h3>
+              <button
+                type="button"
+                onClick={() => onOnlyCommentedChange(!onlyCommented)}
+                aria-pressed={onlyCommented}
+                className={`relative inline-flex shrink-0 h-6 w-11 rounded-full transition-colors ${
+                  onlyCommented ? "bg-primary" : "bg-muted"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform ${
+                    onlyCommented ? "translate-x-5" : "translate-x-0"
                   }`}
                 />
               </button>

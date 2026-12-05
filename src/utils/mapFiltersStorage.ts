@@ -33,6 +33,8 @@ export interface MapFilterData {
   onlyOwnPosts: boolean;
   /** Feed only ("Inlägg: Sparade"); the map ignores it. */
   onlySaved: boolean;
+  /** Only posts the viewer has commented on (feed "Inlägg: Kommenterat" and the map; Trello #92). */
+  onlyCommented: boolean;
 }
 
 interface VersionedFilterPayload {
@@ -52,6 +54,7 @@ const EMPTY: MapFilterData = {
   hideOwnPosts: false,
   onlyOwnPosts: false,
   onlySaved: false,
+  onlyCommented: false,
 };
 
 /**
@@ -79,6 +82,7 @@ const sanitiseData = (raw: any): MapFilterData => ({
   hideOwnPosts: typeof raw?.hideOwnPosts === "boolean" ? raw.hideOwnPosts : false,
   onlyOwnPosts: typeof raw?.onlyOwnPosts === "boolean" ? raw.onlyOwnPosts : false,
   onlySaved: typeof raw?.onlySaved === "boolean" ? raw.onlySaved : false,
+  onlyCommented: typeof raw?.onlyCommented === "boolean" ? raw.onlyCommented : false,
 });
 
 const readRaw = (): { version: number; data: MapFilterData } | null => {
@@ -122,6 +126,7 @@ const dropUnknown = (data: MapFilterData, allowed: AllowedValues): MapFilterData
   hideOwnPosts: data.hideOwnPosts,
   onlyOwnPosts: data.onlyOwnPosts,
   onlySaved: data.onlySaved,
+  onlyCommented: data.onlyCommented,
 });
 
 /**

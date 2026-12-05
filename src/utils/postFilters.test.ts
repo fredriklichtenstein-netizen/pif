@@ -23,3 +23,15 @@ describe("applyPostFilters: onlySaved", () => {
     expect(out).toHaveLength(3);
   });
 });
+
+describe("applyPostFilters: onlyCommented", () => {
+  it("keeps only posts the viewer commented on", () => {
+    const out = applyPostFilters(posts, { ...base, onlyCommented: true }, new Set(), undefined, new Set(["1", "3"]));
+    expect(out.map((p) => p.id)).toEqual(["1", "3"]);
+  });
+
+  it("does nothing when off", () => {
+    const out = applyPostFilters(posts, base, new Set(), undefined, new Set(["1"]));
+    expect(out).toHaveLength(3);
+  });
+});

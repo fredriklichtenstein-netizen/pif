@@ -46,9 +46,10 @@ export const DEFAULT_DISTANCE = 3;
 
 /** "Inlägg" in Filtrera. Mutually exclusive in practice: you can't show
  *  interest in your own posts, and drafts are a separate list. "saved" is
- *  the posts you've saved ("Spara", the `likes` table). */
-export type PostScope = "all" | "mine" | "interested" | "saved" | "drafts";
-export const POST_SCOPES: PostScope[] = ["all", "mine", "interested", "saved", "drafts"];
+ *  the posts you've saved ("Spara", the `likes` table); "commented" the posts
+ *  you've commented on (Trello #92). */
+export type PostScope = "all" | "mine" | "interested" | "commented" | "saved" | "drafts";
+export const POST_SCOPES: PostScope[] = ["all", "mine", "interested", "commented", "saved", "drafts"];
 
 export function FeedFiltersPanel({
   posts,
