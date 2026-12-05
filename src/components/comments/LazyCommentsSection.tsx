@@ -13,6 +13,8 @@ import { CommentsPanel } from "./CommentsPanel";
 import { CommentsBannerSection } from "./CommentsBannerSection";
 import { ReportPostDialog } from "@/components/item/ReportPostDialog";
 import type { Comment } from "@/types/comment";
+import type { CommentMentionPick } from "@/lib/commentMentions";
+import { CommentMentionProvider } from "./CommentMentionContext";
 
 interface LazyCommentsSectionProps {
   itemId: string;
@@ -93,14 +95,14 @@ export function LazyCommentsSection({
   } = useCommentActions(itemId, comments, setComments, currentUser, useFallbackMode);
 
   // Optimistic add — no flicker, no full refetch. Realtime fills in for others.
-  const handleAddCommentSmooth = async (text: string) => {
-    const result: any = await handleAddComment(text);
+  const handleAddCommentSmooth = async (text: string, mentions?: CommentMentionPick[]) => {
+    const result: any = await handleAddComment(text, undefined, mentions);
     if (result?.id) setHighlightedCommentId(String(result.id));
     return result;
   };
 
-  const handleReplySmooth = async (commentId: string, text: string) => {
-    const result: any = await handleReplyToComment(commentId, text);
+  const handleReplySmooth = async (commentId: string, text: string, mentions?: CommentMentionPick[]) => {
+    const result: any = await handleReplyToComment(commentId, text, mentions);
     if (result?.id) setHighlightedCommentId(String(result.id));
     return result;
   };
@@ -119,23 +121,25 @@ export function LazyCommentsSection({
         isInitialized={isInitialized}
       />
       <div className="mt-4">
-        <CommentsPanel
-          user={user}
-          isLoading={isLoading}
-          error={error}
-          comments={comments}
-          useFallbackMode={useFallbackMode}
-          isInitialized={isInitialized}
-          currentUser={currentUser}
-          onAddComment={handleAddCommentSmooth}
-          onLike={handleLikeComment}
-          onDelete={handleDeleteComment}
-          onEdit={handleEditComment}
-          onReply={handleReplySmooth}
-          onReport={handleReportCommentOpen}
-          refreshComments={refreshComments}
-          newCommentId={highlightedCommentId}
-        />
+        <CommentMentionProvider itemId={itemId}>
+          <CommentsPanel
+            user={user}
+            isLoading={isLoading}
+            error={error}
+            comments={comments}
+            useFallbackMode={useFallbackMode}
+            isInitialized={isInitialized}
+            currentUser={currentUser}
+            onAddComment={handleAddCommentSmooth}
+            onLike={handleLikeComment}
+            onDelete={handleDeleteComment}
+            onEdit={handleEditComment}
+            onReply={handleReplySmooth}
+            onReport={handleReportCommentOpen}
+            refreshComments={refreshComments}
+            newCommentId={highlightedCommentId}
+          />
+        </CommentMentionProvider>
       </div>
       <ReportPostDialog
         open={!!reportTarget}

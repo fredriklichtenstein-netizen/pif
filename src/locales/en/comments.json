@@ -1,4 +1,3 @@
-
 {
   "comments": {
     "title": "Comments",
@@ -16,6 +15,11 @@
     "reply": "Reply",
     "edit": "Edit",
     "delete": "Delete",
-    "report": "Report"
+    "report": "Report",
+    "mention_button": "Tag someone",
+    "mention_list": "Tag someone",
+    "mention_loading": "Loading…",
+    "mention_none": "You can tag the post's owner and people who commented or showed interest.",
+    "mention_owner": "Owner"
   }
 }

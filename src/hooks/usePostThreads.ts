@@ -47,7 +47,7 @@ const isTerminal = (status: string | null | undefined) => {
   return s === "completed" || s === "archived";
 };
 
-const COMMENT_TYPES = new Set(["post_commented", "comment_reply", "thread_comment"]);
+const COMMENT_TYPES = new Set(["post_commented", "comment_reply", "thread_comment", "comment_mention"]);
 const time = (v: string | null | undefined) => (v ? new Date(v).getTime() || 0 : 0);
 
 type ItemMeta = {

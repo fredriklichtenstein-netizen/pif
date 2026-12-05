@@ -14,7 +14,7 @@ export async function runCommentQuery(
   // for which columns this query may request.
   const { data, error } = await supabase
     .from('comments')
-    .select(`*, profiles:user_id(${getProfileEmbedColumns(!!userId)})`)
+    .select(`*, profiles:user_id(${getProfileEmbedColumns(!!userId)}), comment_mentions(profiles(first_name))`)
     .eq('item_id', numericItemId)
     .order('created_at', { ascending: true });
 
@@ -39,6 +39,9 @@ export async function runCommentQuery(
     return {
       ...base,
       ...reactionSummaryFor(reactionMap, c.id),
+      mentions: Array.isArray(c.comment_mentions)
+        ? c.comment_mentions.map((m: any) => m?.profiles?.first_name).filter(Boolean)
+        : undefined,
       _parentId: c.parent_id ?? null,
       _id: c.id,
     };
