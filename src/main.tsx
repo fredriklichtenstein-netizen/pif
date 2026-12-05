@@ -12,6 +12,7 @@ import { installNativeDeepLinks } from "./native/deepLinks";
 import { installNativeGeolocation } from "./native/geolocationBridge";
 import { installNativePush } from "./native/push";
 import { installAssetRecovery } from "./lib/assetRecovery";
+import { installLastSignInTracker } from "./lib/lastSignInTracker";
 
 // A cached HTML copy in place of a chunk or the stylesheet (after a deploy)
 // repairs itself instead of leaving "Kunde inte ladda sidan" / an unstyled page.
@@ -22,6 +23,7 @@ installAssetRecovery();
 installNativeGeolocation();
 installNativeDeepLinks();
 installNativePush();
+installLastSignInTracker();
 // Lets the stylesheet pad for the status bar in the apps only.
 if (Capacitor.isNativePlatform()) document.documentElement.classList.add("native-app");
 
