@@ -198,6 +198,7 @@ export function UserProfileSheet() {
                   userId={userId}
                   onNavigate={close}
                   onShowAll={isOwn ? showPosts : undefined}
+                  showSaved={isOwn}
                   totalCount={stats?.totalPosts}
                 />
               </div>

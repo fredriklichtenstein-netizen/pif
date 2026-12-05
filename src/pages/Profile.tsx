@@ -103,6 +103,7 @@ const Profile = () => {
             <Card className="p-4 mb-6 shadow rounded-xl">
               <ProfilePostGrid
                 userId={user.id}
+                showSaved
                 onShowAll={() => {
                   setFilterProfile({
                     id: user.id,

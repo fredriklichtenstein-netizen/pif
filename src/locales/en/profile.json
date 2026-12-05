@@ -123,6 +123,8 @@
     "approximate_location_note": "Approximate location – the exact address is never shown.",
     "posts_heading": "Posts",
     "posts_empty": "No posts yet.",
+    "saved_heading": "Saved",
+    "saved_empty": "You haven't saved any posts yet. Tap Save on a post to find it here.",
     "posts_wish": "Wish",
     "posts_show_all": "See all in the feed ({{count}})"
   }
