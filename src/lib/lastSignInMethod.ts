@@ -24,3 +24,35 @@ export function setLastSignInMethod(method: SignInMethod): void {
     // Private mode / storage full: the badge is a nicety, never an error.
   }
 }
+
+/**
+ * Works out how the current session signed in, from its access token's `amr`
+ * claim: "password" → email; "oauth" (Google/Apple ID tokens too) → the
+ * account's one social provider. Anything else (sign-up/recovery links), or
+ * an account with both Google and Apple, gives null.
+ */
+export function methodFromSession(session: {
+  access_token?: string;
+  user?: { app_metadata?: { providers?: unknown } };
+} | null): SignInMethod | null {
+  if (!session?.access_token) return null;
+  let amr: Array<{ method?: string; timestamp?: number }> = [];
+  try {
+    const part = session.access_token.split(".")[1] ?? "";
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+    amr = JSON.parse(json).amr ?? [];
+  } catch {
+    return null;
+  }
+  // Newest authentication first.
+  const latest = [...amr].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))[0]?.method;
+  if (latest === "password") return "email";
+  if (latest === "oauth") {
+    const providers = Array.isArray(session.user?.app_metadata?.providers)
+      ? (session.user!.app_metadata!.providers as string[])
+      : [];
+    const social = providers.filter((p): p is SignInMethod => p === "google" || p === "apple");
+    return social.length === 1 ? social[0] : null;
+  }
+  return null;
+}
