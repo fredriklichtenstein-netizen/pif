@@ -123,6 +123,8 @@
     "approximate_location_note": "Ungefärlig plats – exakt adress visas aldrig.",
     "posts_heading": "Inlägg",
     "posts_empty": "Inga inlägg ännu.",
+    "saved_heading": "Sparade",
+    "saved_empty": "Du har inte sparat några inlägg än. Tryck på Spara på ett inlägg för att hitta det här.",
     "posts_wish": "Önskan",
     "posts_show_all": "Visa alla i flödet ({{count}})"
   }
