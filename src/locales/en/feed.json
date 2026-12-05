@@ -37,6 +37,7 @@
     "scope_all": "All neighbors'",
     "scope_mine": "My posts",
     "scope_interested": "Shown interest",
+    "scope_commented": "Commented",
     "scope_saved": "Saved",
     "scope_drafts": "My drafts",
     "hide_inactive": "Hide inactive",

@@ -9,6 +9,8 @@ export interface PostFilterCriteria {
   onlyOwnPosts?: boolean;
   /** Only posts the viewer has saved. Needs `savedIds`; ignored without it. */
   onlySaved?: boolean;
+  /** Only posts the viewer has commented on. Needs `commentedIds`; ignored without it. */
+  onlyCommented?: boolean;
   currentUserId?: string | null;
 }
 
@@ -22,6 +24,7 @@ export function applyPostFilters(
   filters: PostFilterCriteria,
   interestedIds: Set<string>,
   savedIds?: Set<string>,
+  commentedIds?: Set<string>,
 ): Post[] {
   const {
     categories,
@@ -31,6 +34,7 @@ export function applyPostFilters(
     hideOwnPosts,
     onlyOwnPosts,
     onlySaved,
+    onlyCommented,
     currentUserId,
   } = filters;
   return posts.filter((post) => {
@@ -56,6 +60,9 @@ export function applyPostFilters(
       return false;
     }
     if (onlySaved && savedIds && !savedIds.has(String(post.id))) {
+      return false;
+    }
+    if (onlyCommented && commentedIds && !commentedIds.has(String(post.id))) {
       return false;
     }
     const ownerId = post.user_id ?? post.postedBy?.id;

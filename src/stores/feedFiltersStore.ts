@@ -22,6 +22,7 @@ interface FeedFiltersState extends MapFilterData {
   setHideOwnPosts: (value: boolean) => void;
   setOnlyOwnPosts: (value: boolean) => void;
   setOnlySaved: (value: boolean) => void;
+  setOnlyCommented: (value: boolean) => void;
   clearAll: () => void;
   /** Re-read the persisted payload (used by the cross-tab listener). */
   hydrate: () => void;
@@ -37,6 +38,7 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
   hideOwnPosts: initial.hideOwnPosts,
   onlyOwnPosts: initial.onlyOwnPosts,
   onlySaved: initial.onlySaved,
+  onlyCommented: initial.onlyCommented,
 
   setCategories: (categories) => {
     set({ categories });
@@ -66,6 +68,10 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
     set({ onlySaved });
     persist(get());
   },
+  setOnlyCommented: (onlyCommented) => {
+    set({ onlyCommented });
+    persist(get());
+  },
   clearAll: () => {
     const cleared: MapFilterData = {
       categories: [],
@@ -75,6 +81,7 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
       hideOwnPosts: false,
       onlyOwnPosts: false,
       onlySaved: false,
+      onlyCommented: false,
     };
     set(cleared);
     persist(get());
@@ -89,6 +96,7 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
       hideOwnPosts: fresh.hideOwnPosts,
       onlyOwnPosts: fresh.onlyOwnPosts,
       onlySaved: fresh.onlySaved,
+      onlyCommented: fresh.onlyCommented,
     });
   },
 }));
@@ -102,6 +110,7 @@ function persist(state: FeedFiltersState) {
     hideOwnPosts: state.hideOwnPosts,
     onlyOwnPosts: state.onlyOwnPosts,
     onlySaved: state.onlySaved,
+    onlyCommented: state.onlyCommented,
   });
 }
 

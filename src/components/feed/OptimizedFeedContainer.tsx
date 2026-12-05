@@ -361,11 +361,13 @@ function OptimizedFeedBody({
   const onlyInterested = useFeedFiltersStore((s) => s.onlyInterested);
   const onlyOwnPosts = useFeedFiltersStore((s) => s.onlyOwnPosts);
   const onlySaved = useFeedFiltersStore((s) => s.onlySaved);
+  const onlyCommented = useFeedFiltersStore((s) => s.onlyCommented);
   const setCategories = useFeedFiltersStore((s) => s.setCategories);
   const setItemTypes = useFeedFiltersStore((s) => s.setItemTypes);
   const setOnlyInterested = useFeedFiltersStore((s) => s.setOnlyInterested);
   const setOnlyOwnPosts = useFeedFiltersStore((s) => s.setOnlyOwnPosts);
   const setOnlySaved = useFeedFiltersStore((s) => s.setOnlySaved);
+  const setOnlyCommented = useFeedFiltersStore((s) => s.setOnlyCommented);
   const clearAllFilters = useFeedFiltersStore((s) => s.clearAll);
 
   const { ids: myInterestedIds, isLoaded: interestedIdsLoaded } = useMyInterestedIds();
@@ -383,10 +385,12 @@ function OptimizedFeedBody({
         onlyInterested: viewingOtherUser ? false : onlyInterested,
         onlyOwnPosts: viewingOtherUser ? false : onlyOwnPosts,
         onlySaved: viewingOtherUser ? false : onlySaved,
+        onlyCommented: viewingOtherUser ? false : onlyCommented,
         currentUserId: currentUser?.id,
       },
       myInterestedIds,
       myLikedIds,
+      myCommentedIds,
     );
     // Defense-in-depth: enforce the archive boundary at the render layer so
     // no stale cache, prefetch, or realtime race can leak the wrong bucket
@@ -407,9 +411,11 @@ function OptimizedFeedBody({
     onlyInterested,
     onlyOwnPosts,
     onlySaved,
+    onlyCommented,
     currentUser?.id,
     myInterestedIds,
     myLikedIds,
+    myCommentedIds,
     filteredUserId,
     viewingOtherUser,
     includeInactive,
@@ -478,15 +484,18 @@ function OptimizedFeedBody({
       ? 'mine'
       : onlyInterested
         ? 'interested'
-        : onlySaved
+        : onlyCommented
+          ? 'commented'
+          : onlySaved
           ? 'saved'
           : 'all';
   const setPostScope = useCallback((scope: PostScope) => {
     setOnlyOwnPosts(scope === 'mine');
     setOnlyInterested(scope === 'interested');
     setOnlySaved(scope === 'saved');
+    setOnlyCommented(scope === 'commented');
     if ((scope === 'drafts') !== showDrafts) onShowDraftsChange(scope === 'drafts');
-  }, [setOnlyOwnPosts, setOnlyInterested, setOnlySaved, showDrafts, onShowDraftsChange]);
+  }, [setOnlyOwnPosts, setOnlyInterested, setOnlySaved, setOnlyCommented, showDrafts, onShowDraftsChange]);
 
   const resetAll = useCallback(() => {
     handleClearAll();

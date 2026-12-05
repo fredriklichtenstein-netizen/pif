@@ -15,6 +15,7 @@ import { useRefreshSyncStore } from "@/stores/refreshSyncStore";
 import { useFeedFiltersStore } from "@/stores/feedFiltersStore";
 import { applyPostFilters } from "@/utils/postFilters";
 import { useMyInterestedIds } from "@/hooks/useMyInterestedIds";
+import { useMyCommentedIds } from "@/hooks/useMyCommentedIds";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import "./MapStyles.css";
 
@@ -52,6 +53,8 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
   const selectedItemTypes = useFeedFiltersStore((s) => s.itemTypes);
   const onlyInterested = useFeedFiltersStore((s) => s.onlyInterested);
   const hideOwnPosts = useFeedFiltersStore((s) => s.hideOwnPosts);
+  const onlyCommented = useFeedFiltersStore((s) => s.onlyCommented);
+  const setOnlyCommented = useFeedFiltersStore((s) => s.setOnlyCommented);
   const setSelectedCategories = useFeedFiltersStore((s) => s.setCategories);
   const setSelectedConditions = useFeedFiltersStore((s) => s.setConditions);
   const setSelectedItemTypes = useFeedFiltersStore((s) => s.setItemTypes);
@@ -61,13 +64,26 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
 
   const { user } = useGlobalAuth();
   const { ids: myInterestedIds } = useMyInterestedIds();
+  const { ids: myCommentedIds } = useMyCommentedIds();
+
+  // "Mina visade intressen" and "Mina kommenterade" are one choice at a time,
+  // like "Inlägg" in the feed's Filtrera (shared store; Trello #92).
+  const chooseOnlyInterested = (v: boolean) => {
+    setOnlyInterested(v);
+    if (v) setOnlyCommented(false);
+  };
+  const chooseOnlyCommented = (v: boolean) => {
+    setOnlyCommented(v);
+    if (v) setOnlyInterested(false);
+  };
 
   // Auto-disable the "interested only" filter on sign-out so a logged-out
   // user never sees an empty map with a hidden invisible filter applied.
   useEffect(() => {
     if (!user && onlyInterested) setOnlyInterested(false);
     if (!user && hideOwnPosts) setHideOwnPosts(false);
-  }, [user, onlyInterested, hideOwnPosts, setOnlyInterested, setHideOwnPosts]);
+    if (!user && onlyCommented) setOnlyCommented(false);
+  }, [user, onlyInterested, hideOwnPosts, onlyCommented, setOnlyInterested, setHideOwnPosts, setOnlyCommented]);
 
   // Apply all filters including distance
   const finalFilteredPosts = applyPostFilters(
@@ -78,9 +94,12 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
       itemTypes: selectedItemTypes,
       onlyInterested,
       hideOwnPosts,
+      onlyCommented,
       currentUserId: user?.id ?? null,
     },
     myInterestedIds,
+    undefined,
+    myCommentedIds,
   );
 
 
@@ -295,7 +314,9 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
                   else locationTracking.goToMyLocation();
                 })}
                 onlyInterested={onlyInterested}
-                onOnlyInterestedChange={guarded(setOnlyInterested)}
+                onOnlyInterestedChange={guarded(chooseOnlyInterested)}
+                onlyCommented={onlyCommented}
+                onOnlyCommentedChange={guarded(chooseOnlyCommented)}
                 hideOwnPosts={hideOwnPosts}
                 onHideOwnPostsChange={guarded(setHideOwnPosts)}
                 onResetAll={guarded(handleClearFilters)}
