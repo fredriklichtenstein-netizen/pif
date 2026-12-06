@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MainNav } from "@/components/MainNav";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
+import { useWalkthroughStore } from "@/stores/walkthroughStore";
 
 const SettingsSkeleton = () => (
   <div className="space-y-4">
@@ -36,6 +37,7 @@ export default function AccountSettings() {
     requestedTab && VALID_TABS.includes(requestedTab) ? requestedTab : "account"
   );
   const { t } = useTranslation();
+  const startWalkthrough = useWalkthroughStore((s) => s.start);
 
   return (
     <>
@@ -86,6 +88,18 @@ export default function AccountSettings() {
                 </CardHeader>
                 <CardContent>
                   <LanguageSelector />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('walkthrough.settings_title')}</CardTitle>
+                  <CardDescription>{t('walkthrough.settings_description')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button variant="outline" onClick={startWalkthrough}>
+                    {t('walkthrough.settings_button')}
+                  </Button>
                 </CardContent>
               </Card>
 

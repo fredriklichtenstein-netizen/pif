@@ -29,6 +29,7 @@ import { BlockUserDialogHost } from "@/components/blocking/BlockUserDialogHost";
 import { UpdateRequiredGate } from "@/components/native/UpdateRequiredGate";
 import { CampaignTracker } from "@/components/analytics/CampaignTracker";
 import { TermsGate } from "@/components/terms/TermsGate";
+import { WalkthroughHost } from "@/components/walkthrough/WalkthroughHost";
 import { RatingPrompt } from "@/components/rating/RatingPrompt";
 import { AnnouncementModal } from "@/components/announcements/AnnouncementModal";
 import { debugLog } from "@/utils/authDebug";
@@ -96,6 +97,7 @@ function App() {
               <CampaignTracker />
               <TermsGate />
               <RatingPrompt />
+              <WalkthroughHost />
               <Toaster />
               <Sonner />
               <AuthHydrationDebugPanel />
