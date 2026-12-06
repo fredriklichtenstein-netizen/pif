@@ -743,7 +743,7 @@
     "back_to_app": "Back to the app",
     "verifying": "Confirming...",
     "link_invalid_title": "This link is no longer valid",
-    "link_invalid_body": "This confirmation link has either already been used, expired, or the change was cancelled before you clicked it. If you'd still like to make the change, start it again from account settings."
+    "link_invalid_body": "This confirmation link has either already been used, expired, or the change was cancelled before you clicked it. If you'd still like to make the change, start it again from Settings."
   },
   "share": {
     "validating_item": "Validating item...",
@@ -755,7 +755,7 @@
     "redirecting": "Redirecting to item..."
   },
   "settings": {
-    "title": "Account Settings",
+    "title": "Settings",
     "account": "Account",
     "notifications": "Notifications",
     "privacy": "Privacy",
