@@ -18,7 +18,13 @@ export interface MessageReaction {
 
 const db = supabase as any;
 
-export function useMessageReactions(conversationId: string | null | undefined, currentUserId?: string) {
+export function useMessageReactions(
+  conversationId: string | null | undefined,
+  currentUserId?: string,
+  /** Chats shown in the same timeline (Trello #150). */
+  linkedIds: string[] = [],
+) {
+  const linkedKey = linkedIds.join(",");
   const [byId, setById] = useState<Map<number, MessageReaction>>(new Map());
   const byIdRef = useRef(byId);
   byIdRef.current = byId;
@@ -53,7 +59,7 @@ export function useMessageReactions(conversationId: string | null | undefined, c
       const { data, error } = await db
         .from("message_reactions")
         .select("id, message_id, user_id, emoji")
-        .eq("conversation_id", conversationId);
+        .in("conversation_id", [conversationId, ...(linkedKey ? linkedKey.split(",") : [])]);
       if (cancelled || error || !Array.isArray(data)) return;
       setById(new Map(data.map((r: MessageReaction) => [Number(r.id), { ...r, id: Number(r.id), message_id: Number(r.message_id) }])));
     };
@@ -64,11 +70,14 @@ export function useMessageReactions(conversationId: string | null | undefined, c
         ? { id: Number(row.id), message_id: Number(row.message_id), user_id: row.user_id, emoji: row.emoji }
         : null;
 
+    const filter = linkedKey
+      ? `conversation_id=in.(${[conversationId, linkedKey].join(",")})`
+      : `conversation_id=eq.${conversationId}`;
     const channel = supabase
-      .channel(`message-reactions-${conversationId}`)
+      .channel(`message-reactions-${conversationId}-${linkedKey}`)
       .on(
         "postgres_changes" as any,
-        { event: "INSERT", schema: "public", table: "message_reactions", filter: `conversation_id=eq.${conversationId}` },
+        { event: "INSERT", schema: "public", table: "message_reactions", filter },
         (payload: any) => {
           const r = toReaction(payload.new);
           if (r) upsertLocal(r);
@@ -76,7 +85,7 @@ export function useMessageReactions(conversationId: string | null | undefined, c
       )
       .on(
         "postgres_changes" as any,
-        { event: "UPDATE", schema: "public", table: "message_reactions", filter: `conversation_id=eq.${conversationId}` },
+        { event: "UPDATE", schema: "public", table: "message_reactions", filter },
         (payload: any) => {
           const r = toReaction(payload.new);
           if (r) upsertLocal(r);
@@ -101,7 +110,7 @@ export function useMessageReactions(conversationId: string | null | undefined, c
         /* noop */
       }
     };
-  }, [conversationId, upsertLocal, removeLocal]);
+  }, [conversationId, linkedKey, upsertLocal, removeLocal]);
 
   const byMessage = useMemo(() => {
     const map = new Map<number, MessageReaction[]>();
@@ -115,7 +124,12 @@ export function useMessageReactions(conversationId: string | null | undefined, c
 
   /** Set, change or (same emoji again / null) remove the viewer's reaction. */
   const react = useCallback(
-    async (messageId: string | number, emoji: ReactionEmoji | null): Promise<boolean> => {
+    async (
+      messageId: string | number,
+      emoji: ReactionEmoji | null,
+      /** The message's own chat, when it isn't `conversationId` (linked chats). */
+      messageConversationId?: string,
+    ): Promise<boolean> => {
       if (!currentUserId) return false;
       const mid = Number(messageId);
       const mine = [...byIdRef.current.values()].find((r) => r.message_id === mid && r.user_id === currentUserId);
@@ -138,7 +152,7 @@ export function useMessageReactions(conversationId: string | null | undefined, c
 
       const { data, error } = await db
         .from("message_reactions")
-        .insert({ message_id: mid, conversation_id: conversationId, user_id: currentUserId, emoji })
+        .insert({ message_id: mid, conversation_id: messageConversationId ?? conversationId, user_id: currentUserId, emoji })
         .select("id, message_id, user_id, emoji")
         .single();
       if (error || !data) return false;

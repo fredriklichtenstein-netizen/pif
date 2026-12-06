@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Conversation } from "@/types/messaging";
 import type { Notification } from "@/hooks/useNotifications";
 import { describeNotification } from "@/lib/notificationDisplay";
+import { linkPifChats, type LinkedChat } from "@/lib/linkedChats";
 
 /** Notifications that aren't about any post share this one thread. */
 export const OTHER_THREAD_KEY = "other";
@@ -40,6 +41,11 @@ export interface PostThread {
   ratingPending: boolean;
   /** Completed or archived post, or every chat about it closed (never while a rating is pending). */
   isHistoric: boolean;
+  /**
+   * Per chat: the chats with the same person about their other active pifs,
+   * shown together as one chat (Trello #150). Empty for unlinked chats.
+   */
+  linkedByConversation: Record<string, LinkedChat[]>;
 }
 
 const isTerminal = (status: string | null | undefined) => {
@@ -70,6 +76,7 @@ export function usePostThreads(
   conversations: Conversation[],
   notifications: Notification[],
   unreadByConversation: Record<string, number>,
+  currentUserId?: string | null,
 ) {
   const { t } = useTranslation();
   const [itemMeta, setItemMeta] = useState<Record<string, ItemMeta>>({});
@@ -144,6 +151,7 @@ export function usePostThreads(
           unread: 0,
           ratingPending: false,
           isHistoric: false,
+          linkedByConversation: {},
           sortTier: 3,
           sortAt: 0,
         };
@@ -234,13 +242,35 @@ export function usePostThreads(
       order(thread);
     }
 
+    // Same two people, several active pifs: one chat (Trello #150).
+    const linked = linkPifChats(
+      [...byKey.values()].flatMap((thread) =>
+        thread.conversations.map((c) => ({
+          conversationId: String(c.id),
+          itemId: thread.item?.id ?? null,
+          title: thread.item?.title ?? null,
+          itemType: thread.item?.itemType ?? null,
+          itemStatus: thread.item?.status ?? null,
+          closedAt: c.closed_at,
+          reopenedAt: c.reopened_at,
+          otherUserId: c.participants.find((p) => p.user_id !== currentUserId)?.user_id ?? null,
+        })),
+      ),
+    );
+    for (const thread of byKey.values()) {
+      for (const c of thread.conversations) {
+        const l = linked[String(c.id)];
+        if (l) thread.linkedByConversation[String(c.id)] = l;
+      }
+    }
+
     return [...byKey.values()].sort(
       (a, b) =>
         Number(a.isHistoric) - Number(b.isHistoric) ||
         (a.isHistoric ? 0 : a.sortTier - b.sortTier) ||
         b.sortAt - a.sortAt,
     );
-  }, [conversations, notifications, unreadByConversation, itemMeta, pendingRatingIds, t]);
+  }, [conversations, notifications, unreadByConversation, itemMeta, pendingRatingIds, t, currentUserId]);
 
   return threads;
 }
