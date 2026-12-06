@@ -1,0 +1,31 @@
+{
+  "walkthrough": {
+    "step_count": "{{current}} av {{total}}",
+    "next": "Nästa",
+    "back": "Tillbaka",
+    "skip": "Hoppa över",
+    "finish": "Sätt igång",
+    "welcome_title": "Välkommen till PIF!",
+    "welcome_body": "Här är en snabb rundtur i appen, under en minut. Du kan hoppa över den och ta den igen när du vill under Inställningar.",
+    "concepts_title": "Piffar och önskningar",
+    "concepts_body": "En pif är något du ger bort till en granne. En önskan är något du letar efter – kanske har en granne just det.",
+    "feed_title": "Flöde",
+    "feed_body": "Här ser du vad grannar piffar och önskar. Med Filtrera hittar du det du letar efter. Vill du ha en pif? Tryck Visa intresse. Kan du hjälpa någon med en önskan? Tryck Uppfyll.",
+    "map_title": "Karta",
+    "map_body": "Se vad som finns nära dig. Kartan visar bara ungefär var saker finns – ingen ser din exakta adress.",
+    "post_title": "Posta",
+    "post_body": "Lägg upp en pif eller en önskan med en bild och några rader. Du kan också spara den som utkast eller schemalägga den.",
+    "messages_title": "Inkorg",
+    "messages_body": "En tråd per inlägg. När någon väljer dig – eller du väljer någon – chattar ni här om upphämtningen och bekräftar när den är klar.",
+    "profile_title": "Profil",
+    "profile_body": "Dina inlägg och det du sparat. Under Inställningar styr du notiser, språk och ditt konto.",
+    "feedback_title": "Tyck till",
+    "feedback_body": "Saknar du något eller har du hittat ett fel? Skriv till oss här – vi läser allt.",
+    "done_title": "Klart!",
+    "done_body": "Nu är du redo att piffa. Rundturen finns kvar under Inställningar om du vill se den igen.",
+    "replay_link": "Ta en rundtur i appen",
+    "settings_title": "Rundtur i appen",
+    "settings_description": "En snabb genomgång av flödet, kartan, att posta och inkorgen.",
+    "settings_button": "Starta rundturen"
+  }
+}

@@ -72,6 +72,7 @@ export function MainNav() {
 
         <Link
           to="/feed"
+          data-tour="nav-feed"
           className={`${itemBase} ${isActive("/feed") ? activeColor : inactiveColor}`}
         >
           <House size={22} />
@@ -80,6 +81,7 @@ export function MainNav() {
 
         <Link
           to="/map"
+          data-tour="nav-map"
           className={`${itemBase} ${isActive("/map") ? activeColor : inactiveColor}`}
         >
           <Map size={22} />
@@ -88,6 +90,7 @@ export function MainNav() {
 
         <Link
           to="/post"
+          data-tour="nav-post"
           onClick={handleAuthRequiredClick}
           className={`${itemBase} ${isPostActive ? activeColor : inactiveColor}`}
         >
@@ -106,6 +109,7 @@ export function MainNav() {
           // From another page: /messages reopens the chat that was open (C17).
           // Already in the inbox: back to the thread list.
           to={isActive("/messages") ? "/messages?tab=list" : "/messages"}
+          data-tour="nav-messages"
           onClick={handleAuthRequiredClick}
           className={`${itemBase} ${isActive("/messages") ? activeColor : inactiveColor}`}
         >
@@ -122,6 +126,7 @@ export function MainNav() {
 
         <Link
           to={initialized && !user ? "/auth" : "/profile"}
+          data-tour="nav-profile"
           state={initialized && !user ? { from: currentFullPath } : undefined}
           className={`${itemBase} ${isProfileActive ? activeColor : inactiveColor}`}
         >
@@ -143,7 +148,7 @@ export function MainNav() {
         </Link>
       </div>
       {user && (
-        <div className="relative flex w-[58px] shrink-0 items-center justify-center">
+        <div data-tour="nav-feedback" className="relative flex w-[58px] shrink-0 items-center justify-center">
           <FeedbackButton />
         </div>
       )}

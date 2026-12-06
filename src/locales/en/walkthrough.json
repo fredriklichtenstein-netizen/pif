@@ -1,0 +1,31 @@
+{
+  "walkthrough": {
+    "step_count": "{{current}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Get started",
+    "welcome_title": "Welcome to PIF!",
+    "welcome_body": "Here's a quick tour of the app, under a minute. You can skip it and take it again any time from Settings.",
+    "concepts_title": "Pifs and wishes",
+    "concepts_body": "A pif is something you give away to a neighbour. A wish is something you're looking for – maybe a neighbour has just that.",
+    "feed_title": "Feed",
+    "feed_body": "See what neighbours are giving away and wishing for. Use Filter to find what you're after. Want a pif? Tap Show interest. Can you help with a wish? Tap Grant wish.",
+    "map_title": "Map",
+    "map_body": "See what's near you. The map only shows roughly where things are – nobody sees your exact address.",
+    "post_title": "Post",
+    "post_body": "Post a pif or a wish with a photo and a few lines. You can also save it as a draft or schedule it.",
+    "messages_title": "Inbox",
+    "messages_body": "One thread per post. When someone chooses you – or you choose someone – you chat here about the pickup and confirm when it's done.",
+    "profile_title": "Profile",
+    "profile_body": "Your posts and what you've saved. Settings has notifications, language and your account.",
+    "feedback_title": "Feedback",
+    "feedback_body": "Missing something or found a bug? Write to us here – we read everything.",
+    "done_title": "All set!",
+    "done_body": "You're ready to pif. The tour stays in Settings if you want to see it again.",
+    "replay_link": "Take a tour of the app",
+    "settings_title": "App tour",
+    "settings_description": "A quick look at the feed, the map, posting and the inbox.",
+    "settings_button": "Start the tour"
+  }
+}

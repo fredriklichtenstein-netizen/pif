@@ -8,17 +8,21 @@ import { MainHeader } from "@/components/layout/MainHeader";
 import { InstallInstructionsBanner } from "@/components/pwa/InstallInstructionsBanner";
 import { NetworkStatus } from "@/components/common/NetworkStatus";
 import { isNetworkError } from "@/utils/connectionRetryUtils";
-import { Loader2, ArrowRight, Heart, MapPin, Gift } from "lucide-react";
+import { Loader2, ArrowRight, Heart, MapPin, Gift, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from 'react-i18next';
 import { DEMO_MODE } from "@/config/demoMode";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { HowItWorksSteps } from "@/components/home/HowItWorksSteps";
+import { useGlobalAuth } from "@/hooks/useGlobalAuth";
+import { useWalkthroughStore } from "@/stores/walkthroughStore";
 
 export default function Home() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { user } = useGlobalAuth();
+  const startWalkthrough = useWalkthroughStore((s) => s.start);
   // In demo mode, skip loading since we don't need to check network
   const [loading, setLoading] = useState(!DEMO_MODE);
   const [hasNetworkError, setHasNetworkError] = useState(false);
@@ -175,6 +179,14 @@ export default function Home() {
             {t('home.how_it_works_title')}
           </h2>
           <HowItWorksSteps />
+          {user && (
+            <div className="mt-4 flex justify-center">
+              <Button variant="outline" className="rounded-full" onClick={startWalkthrough}>
+                <Compass className="mr-2 h-4 w-4" />
+                {t('walkthrough.replay_link')}
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Action Cards */}
