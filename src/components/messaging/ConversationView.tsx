@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMessages } from "@/hooks/useMessages";
 import { MessageItem } from "./MessageItem";
@@ -54,6 +54,7 @@ import { safeGetItem, safeSetItem, safeRemoveItem } from "@/utils/safeStorage";
 import { feedPostPath } from "@/lib/feedLinks";
 import type { Notification } from "@/hooks/useNotifications";
 import { ThreadEventRow } from "./ThreadEventRow";
+import type { LinkedChat } from "@/lib/linkedChats";
 
 const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const SELECTION_EVENT_TYPES = new Set(["receiver_selected", "helper_selected", "selection", "selection_made"]);
@@ -67,9 +68,26 @@ interface ConversationViewProps {
   events?: Notification[];
   /** Inside a post's thread: the thread shows the post, so the header shows only the person. */
   embedded?: boolean;
+  /**
+   * Chats with the same person about their other active pifs, shown in this
+   * timeline as one chat (Trello #150). Actions and banners stay this post's.
+   */
+  linked?: LinkedChat[];
 }
 
-export function ConversationView({ conversationId, onBack, events = [], embedded = false }: ConversationViewProps) {
+const NO_LINKED: LinkedChat[] = [];
+
+export function ConversationView({
+  conversationId,
+  onBack,
+  events = [],
+  embedded = false,
+  linked = NO_LINKED,
+}: ConversationViewProps) {
+  const linkedKey = linked.map((l) => l.conversationId).join(",");
+  // Stable across renders while the linked chats stay the same.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const linkedIds = useMemo(() => (linkedKey ? linkedKey.split(",") : []), [linkedKey]);
   const { session } = useAuth();
   const currentUserId = session?.user?.id;
   const navigate = useNavigate();
@@ -97,7 +115,7 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
     isLoading: messagesLoading,
     sendMessage,
     deleteMessage,
-  } = useMessages(conversationId);
+  } = useMessages(conversationId, linkedIds);
   const {
     conversation,
     otherParticipant,
@@ -154,10 +172,10 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
 
   // Emoji reactions (Trello #96): also in a finished chat (a thank-you after
   // the hand-over is the typical case), never in a blocked one.
-  const { byMessage: reactionsByMessage, react } = useMessageReactions(conversationId, currentUserId);
+  const { byMessage: reactionsByMessage, react } = useMessageReactions(conversationId, currentUserId, linkedIds);
   const canReact = !isBlockedConversation;
-  const handleReact = async (messageId: string, emoji: Parameters<typeof react>[1]) => {
-    const ok = await react(messageId, emoji);
+  const handleReact = async (messageId: string, emoji: Parameters<typeof react>[1], messageConversationId?: string) => {
+    const ok = await react(messageId, emoji, messageConversationId);
     if (!ok) {
       toast({ variant: "destructive", title: t("messages.react_failed") });
     }
@@ -353,6 +371,12 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
       (isRequest && role !== "piffer" && completion.pifferConfirmed && completion.receiverConfirmed)) &&
     hasRatedLoaded &&
     !hasRated;
+
+  // Which pif each chat is about, for the system messages of a shared chat.
+  const titleByConversation = new Map<string, string>([
+    [String(conversationId), item?.title ?? ""],
+    ...linked.map((l) => [l.conversationId, l.title ?? ""] as [string, string]),
+  ]);
 
   const visibleMessages = messages.filter(
     (m) => !m.is_system_message || !m.target_user_id || m.target_user_id === currentUserId,
@@ -635,6 +659,26 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
         </div>
       </div>
 
+      {/* Several pifs with the same person: one chat (Trello #150). */}
+      {linked.length > 0 && (
+        <div className="border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground flex-shrink-0">
+          <span>
+            {t("messages.linked_chat_intro", {
+              defaultValue: "Ni har flera piffar ihop, så ni har en gemensam chatt för:",
+            })}{" "}
+          </span>
+          <span className="font-medium text-foreground">{item?.title}</span>
+          {linked.map((l) => (
+            <span key={l.conversationId}>
+              {", "}
+              <Link to={`/messages?item=${l.itemId}`} className="font-medium text-primary hover:underline">
+                {l.title || t("messages.thread_untitled", { defaultValue: "Inlägg" })}
+              </Link>
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Scrollable message list */}
       <div ref={messagesContainerRef} className="thread-messages flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         {messagesLoading ? (
@@ -660,9 +704,14 @@ export function ConversationView({ conversationId, onBack, events = [], embedded
                   onDelete={deleteMessage}
                   reactions={reactionsByMessage.get(Number(entry.message.id))}
                   currentUserId={currentUserId}
+                  contextLabel={
+                    linked.length > 0 && entry.message.is_system_message
+                      ? titleByConversation.get(String(entry.message.conversation_id)) ?? null
+                      : null
+                  }
                   onReact={
                     canReact && !entry.message.is_system_message
-                      ? (emoji) => handleReact(entry.message.id, emoji)
+                      ? (emoji) => handleReact(entry.message.id, emoji, String(entry.message.conversation_id))
                       : undefined
                   }
                 />

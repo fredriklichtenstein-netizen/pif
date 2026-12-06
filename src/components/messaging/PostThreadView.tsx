@@ -240,6 +240,7 @@ export function PostThreadView({
             onBack={onBack}
             events={eventsByConversation[selected] ?? []}
             embedded
+            linked={thread.linkedByConversation[selected]}
           />
         </div>
       )}

@@ -41,6 +41,8 @@ interface MessageItemProps {
   currentUserId?: string;
   /** Set when the viewer may react (someone else's message, chat open). */
   onReact?: (emoji: ReactionEmoji | null) => void;
+  /** In a chat shared by several pifs (Trello #150): which pif a system message is about. */
+  contextLabel?: string | null;
 }
 
 const LONG_PRESS_MS = 450;
@@ -69,6 +71,7 @@ export function MessageItem({
   reactions = [],
   currentUserId,
   onReact,
+  contextLabel,
 }: MessageItemProps) {
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language?.startsWith("sv") ? sv : enUS;
@@ -111,6 +114,9 @@ export function MessageItem({
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
             {t("messages.system_message_label", { defaultValue: "Systemmeddelande" })}
           </div>
+          {contextLabel && (
+            <div className="text-xs font-semibold text-foreground mb-1 break-words">{contextLabel}</div>
+          )}
           <p className="whitespace-pre-wrap break-words text-sm text-foreground">
             {linkPhones(message.content)}
           </p>

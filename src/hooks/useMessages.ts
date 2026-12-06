@@ -9,7 +9,13 @@ import { DEMO_MODE } from "@/config/demoMode";
 import { MOCK_MESSAGES } from "@/data/mockConversations";
 import { DEMO_USER } from "@/data/mockUser";
 
-export function useMessages(conversationId: string) {
+/**
+ * Messages of one chat. `linkedIds`: other chats shown in the same timeline
+ * (same two people, other active pifs; Trello #150). Sending always goes to
+ * `conversationId`.
+ */
+export function useMessages(conversationId: string, linkedIds: string[] = []) {
+  const linkedKey = linkedIds.join(",");
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -50,10 +56,11 @@ export function useMessages(conversationId: string) {
         }
 
         // Fetch messages once access is confirmed
+        const ids = [conversationId, ...(linkedKey ? linkedKey.split(",") : [])];
         const { data, error: messagesError } = await supabase
           .from('messages')
           .select('*')
-          .eq('conversation_id', conversationId)
+          .in('conversation_id', ids)
           .order('created_at', { ascending: true });
 
         if (messagesError) throw messagesError;
@@ -75,14 +82,17 @@ export function useMessages(conversationId: string) {
     fetchMessages();
 
     // Realtime: handle inserts AND updates (soft-deletes, read receipts).
+    const filter = linkedKey
+      ? `conversation_id=in.(${[conversationId, linkedKey].join(",")})`
+      : `conversation_id=eq.${conversationId}`;
     const channel = supabase
-      .channel(`public:messages:${conversationId}`)
+      .channel(`public:messages:${conversationId}:${linkedKey}`)
       .on('postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `conversation_id=eq.${conversationId}`
+          filter
         },
         (payload) => {
           const newMessage = { ...(payload.new as any), id: String((payload.new as any).id) } as Message;
@@ -99,7 +109,7 @@ export function useMessages(conversationId: string) {
           event: 'UPDATE',
           schema: 'public',
           table: 'messages',
-          filter: `conversation_id=eq.${conversationId}`
+          filter
         },
         (payload) => {
           const updated = { ...(payload.new as any), id: String((payload.new as any).id) } as Message;
@@ -111,7 +121,7 @@ export function useMessages(conversationId: string) {
       supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId, toast]);
+  }, [conversationId, linkedKey, toast]);
 
   const sendMessage = async (content: string) => {
     if (!conversationId || !content.trim()) {

@@ -30,7 +30,7 @@ const Messages = () => {
   const { conversations, isLoading: conversationsLoading, error, refreshConversations, markAllConversationsAsRead } = useConversations();
   const { notifications, isLoading: notificationsLoading, markAsRead, markAllAsRead } = useNotifications();
   const { unreadByConversation } = useUnreadMessagesCount();
-  const threads = usePostThreads(conversations, notifications, unreadByConversation);
+  const threads = usePostThreads(conversations, notifications, unreadByConversation, user?.id);
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const markedAsRead = useRef(new Set<string>());
@@ -195,36 +195,45 @@ const Messages = () => {
   useEffect(() => {
     if (!activeKey) setShownConversationId(null);
   }, [activeKey]);
+  // The chat on screen plus the chats shown with it (same person, other
+  // active pifs; Trello #150) all count as read.
+  const activeThreadForRead = activeKey ? threads.find((th) => th.key === activeKey) ?? null : null;
+  const shownIdsKey = shownConversationId
+    ? [
+        shownConversationId,
+        ...(activeThreadForRead?.linkedByConversation[shownConversationId] ?? []).map((l) => l.conversationId),
+      ].join(",")
+    : "";
   useEffect(() => {
-    if (shownConversationId) {
-      void markConversationReadOnce(shownConversationId);
-    }
-  }, [shownConversationId, markConversationReadOnce]);
+    if (!shownIdsKey) return;
+    shownIdsKey.split(",").forEach((id) => void markConversationReadOnce(id));
+  }, [shownIdsKey, markConversationReadOnce]);
 
   // When new messages arrive while a conversation is open, re-mark it as
   // read so last_read_at advances past those messages too.
   useEffect(() => {
-    if (DEMO_MODE || !shownConversationId) return;
-    const activeConversationId = shownConversationId;
+    if (DEMO_MODE || !shownIdsKey) return;
+    const ids = shownIdsKey.split(",");
     const channel = supabase
-      .channel(`messages-read-tracker:${activeConversationId}`)
+      .channel(`messages-read-tracker:${shownIdsKey}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `conversation_id=eq.${activeConversationId}`,
+          filter: ids.length > 1 ? `conversation_id=in.(${shownIdsKey})` : `conversation_id=eq.${ids[0]}`,
         },
-        () => {
-          void markConversationReadOnce(activeConversationId);
+        (payload: any) => {
+          const cid = String(payload?.new?.conversation_id ?? ids[0]);
+          void markConversationReadOnce(ids.includes(cid) ? cid : ids[0]);
         },
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [shownConversationId, markConversationReadOnce]);
+  }, [shownIdsKey, markConversationReadOnce]);
 
   const activeThread = activeKey ? threads.find((th) => th.key === activeKey) ?? null : null;
 
