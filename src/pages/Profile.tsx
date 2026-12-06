@@ -5,8 +5,8 @@ import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
-import { parseCoordinates } from "@/utils/post/parseCoordinates";
-import { ProfileBasicInfo } from "@/components/profile/info/ProfileBasicInfo";
+import { Settings } from "lucide-react";
+import { PublicProfileHeader, usePublicProfile } from "@/components/profile/PublicProfileHeader";
 import { MainNav } from "@/components/MainNav";
 import { DEMO_MODE } from "@/config/demoMode";
 import { DEMO_PROFILE } from "@/data/mockProfiles";
@@ -34,17 +34,8 @@ const Profile = () => {
   const profileData = DEMO_MODE ? DEMO_PROFILE : liveProfile;
   const profile = profileData || user || null;
 
-  const coordinates = (() => {
-    if (DEMO_MODE) return { lng: 18.0686, lat: 59.3293 };
-    // Coarse point: this page renders for any user, and only the owner may
-    // see an exact home coordinate.
-    if ((profileData as any)?.coordinates_public) {
-      const c = parseCoordinates((profileData as any).coordinates_public);
-      if (c) return c;
-    }
-    if (profileData?.address) return { lat: 59.3293, lng: 18.0686 };
-    return null;
-  })();
+  // The top of the page is the profile as others see it (same as the popup).
+  const { profile: publicProfile, stats } = usePublicProfile(DEMO_MODE ? null : user?.id ?? null);
 
   const loading = !DEMO_MODE && profileLoading && !profileData;
 
@@ -93,11 +84,24 @@ const Profile = () => {
       <div className="min-h-screen-dvh bg-gray-50 py-8 px-2 flex flex-col items-center pb-20">
         <div className="w-full max-w-3xl mx-auto">
           <Card className="p-6 mb-6 flex flex-col items-center shadow rounded-xl">
-            <ProfileBasicInfo
-              avatarUrl={currentAvatarUrl}
-              displayName={displayName}
-              coordinates={coordinates}
+            <PublicProfileHeader
+              userId={user?.id ?? ""}
+              name={publicProfile?.name || displayName || t('common.user')}
+              avatar={publicProfile?.avatar ?? currentAvatarUrl}
+              profile={publicProfile}
+              stats={stats}
             />
+            <div className="mt-6 flex gap-3">
+              <Link to="/profile/edit">
+                <Button variant="outline" size="sm" className="flex items-center gap-2">
+                  <Settings size={16} />
+                  {t('profile.edit_profile')}
+                </Button>
+              </Link>
+              <Link to="/account-settings">
+                <Button variant="outline" size="sm">{t('profile.account_settings')}</Button>
+              </Link>
+            </div>
           </Card>
           {user?.id && !DEMO_MODE && (
             <Card className="p-4 mb-6 shadow rounded-xl">
