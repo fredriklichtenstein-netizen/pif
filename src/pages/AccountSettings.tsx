@@ -18,6 +18,7 @@ import { MainNav } from "@/components/MainNav";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { useWalkthroughStore } from "@/stores/walkthroughStore";
+import { useModerationStore } from "@/stores/moderationStore";
 
 const SettingsSkeleton = () => (
   <div className="space-y-4">
@@ -38,6 +39,7 @@ export default function AccountSettings() {
   );
   const { t } = useTranslation();
   const startWalkthrough = useWalkthroughStore((s) => s.start);
+  const isModerator = useModerationStore((s) => s.isModerator);
 
   return (
     <>
@@ -65,6 +67,20 @@ export default function AccountSettings() {
             </TabsList>
 
             <TabsContent value="account" className="space-y-6">
+              {isModerator && (
+                <Card className="border-primary/50">
+                  <CardHeader>
+                    <CardTitle>{t('moderation.settings_title')}</CardTitle>
+                    <CardDescription>{t('moderation.settings_hint')}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Link to="/moderering">
+                      <Button>{t('moderation.settings_link')}</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              )}
+
               <Card>
                 <CardHeader>
                   <CardTitle>{t('settings.email_password')}</CardTitle>

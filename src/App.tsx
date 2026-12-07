@@ -31,6 +31,7 @@ import { CampaignTracker } from "@/components/analytics/CampaignTracker";
 import { TermsGate } from "@/components/terms/TermsGate";
 import { WalkthroughHost } from "@/components/walkthrough/WalkthroughHost";
 import { RatingPrompt } from "@/components/rating/RatingPrompt";
+import { ModerationHost } from "@/components/moderation/ModerationHost";
 import { AnnouncementModal } from "@/components/announcements/AnnouncementModal";
 import { debugLog } from "@/utils/authDebug";
 import "./App.css";
@@ -97,6 +98,7 @@ function App() {
               <CampaignTracker />
               <TermsGate />
               <RatingPrompt />
+              <ModerationHost />
               <WalkthroughHost />
               <Toaster />
               <Sonner />

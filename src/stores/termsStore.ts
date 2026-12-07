@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { ensureNotSuspended } from "@/stores/moderationStore";
 
 /**
  * Has the signed-in person accepted the current terms of use (TERMS_VERSION)?
@@ -31,6 +32,9 @@ export const useTermsStore = create<TermsState>((set) => ({
  * the current terms yet; the caller then stops.
  */
 export function ensureTermsAccepted(): boolean {
+  // Every caller is about to post, comment, message or show interest, which a
+  // suspended account can't do (D6): say so instead of failing later.
+  if (!ensureNotSuspended()) return false;
   const { status, openScreen } = useTermsStore.getState();
   if (status !== "required") return true;
   openScreen();

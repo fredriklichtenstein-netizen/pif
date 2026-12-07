@@ -181,6 +181,8 @@ serve(async (req) => {
     // also agree on the text (or, without text, the author).
     const itemIdNumForLookup = itemIdRaw && Number.isFinite(Number(itemIdRaw)) ? Number(itemIdRaw) : null;
     let kind: "post" | "comment" | "message" | "user" = itemIdRaw ? "post" : "user";
+    // The reported text as stored, so a moderator still sees it after removal.
+    let storedText: string | null = null;
     if (commentIdRaw) {
       kind = "comment";
       try {
@@ -191,6 +193,7 @@ serve(async (req) => {
         const fits = (content?: string | null, author?: string | null) =>
           commentText != null ? (content ?? "").slice(0, 4000) === commentText : !!reportedUserId && author === reportedUserId;
         if (m && fits(m.content, m.sender_id) && !(c && fits(c.content, c.user_id))) kind = "message";
+        storedText = kind === "message" ? (m?.content ?? null) : (c?.content ?? null);
       } catch (_) {
         // best-effort: stays "comment"
       }
@@ -236,6 +239,11 @@ serve(async (req) => {
           reason,
           details: reasonText,
           comments,
+          target_kind: kind,
+          target_id: kind === "comment" || kind === "message"
+            ? (Number.isFinite(Number(commentIdRaw)) ? Number(commentIdRaw) : null)
+            : kind === "post" ? itemIdNum : null,
+          reported_text: (commentText ?? storedText ?? (kind === "post" ? postTitle : null))?.slice(0, 4000) ?? null,
         })
         .select("id")
         .maybeSingle();
@@ -277,8 +285,12 @@ serve(async (req) => {
       if (itemIdRaw) params.set("post", itemIdRaw);
       if (kind === "comment") params.set("comment", commentIdRaw);
       if (kind === "user" && reportedUserId) params.set("user", reportedUserId);
-      const link = `${APP_URL}/feed?${params.toString()}`;
-      const linkLabel = {
+      // With a stored report, the button opens it on the app's Moderering
+      // page, where it is handled; without one, the reported place itself.
+      const link = insertedId
+        ? `${APP_URL}/moderering?report=${insertedId}`
+        : `${APP_URL}/feed?${params.toString()}`;
+      const linkLabel = insertedId ? "Hantera rapporten i appen" : {
         post: "Öppna inlägget i appen",
         comment: "Öppna kommentaren i appen",
         message: "Öppna inlägget i appen",
@@ -330,9 +342,9 @@ ${personRow("Inskickad", escape(stockholmTime(now)), "")}
 <div style="margin-top:24px;padding:14px 16px;background:#f8f8f8;border-radius:8px;font-size:13px;color:#444;line-height:1.5">
 <strong>Så här hanterar du rapporten</strong> (Apple kräver åtgärd inom 24 h)<br>
 1. Läs innehållet ovan och i appen.<br>
-2. Bryter det mot villkoren: ta bort kommentaren eller arkivera inlägget.<br>
-3. Allvarligt eller upprepat: radera kontot.<br>
-4. Svara på det här mejlet med vad du gjorde, så finns det kvar som logg.
+2. Bryter det mot villkoren: ta bort kommentaren, dölj meddelandet eller arkivera inlägget (sidan Moderering i appen).<br>
+3. Allvarligt eller upprepat: stäng av kontot där, eller radera det.<br>
+4. Annars: markera rapporten som hanterad, gärna med en anteckning. Allt loggas i appen.
 </div>
 </div>
 <div style="padding:12px 24px;background:#fafafa;border-top:1px solid #eee;font-size:11px;color:#999">${ids.map(escape).join(" · ")}</div>
@@ -358,9 +370,9 @@ ${personRow("Inskickad", escape(stockholmTime(now)), "")}
         "",
         "Så här hanterar du rapporten (Apple kräver åtgärd inom 24 h):",
         "1. Läs innehållet ovan och i appen.",
-        "2. Bryter det mot villkoren: ta bort kommentaren eller arkivera inlägget.",
-        "3. Allvarligt eller upprepat: radera kontot.",
-        "4. Svara på det här mejlet med vad du gjorde, så finns det kvar som logg.",
+        "2. Bryter det mot villkoren: ta bort kommentaren, dölj meddelandet eller arkivera inlägget (sidan Moderering i appen).",
+        "3. Allvarligt eller upprepat: stäng av kontot där, eller radera det.",
+        "4. Annars: markera rapporten som hanterad, gärna med en anteckning. Allt loggas i appen.",
         "",
         ids.join(" · "),
       ].join("\n");

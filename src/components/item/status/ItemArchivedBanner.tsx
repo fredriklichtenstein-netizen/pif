@@ -19,7 +19,12 @@ export function ItemArchivedBanner({ reason, archivedAt }: ItemArchivedBannerPro
         {timeAgo
           ? t('interactions.archived_banner', { time: timeAgo })
           : t('interactions.archived_banner_no_time')}
-        {reason && (
+        {reason === 'moderator' ? (
+          <>
+            {' · '}
+            <span className="font-medium">{t('moderation.archived_by_moderator')}</span>
+          </>
+        ) : reason && (
           <>
             {' · '}
             <span className="font-medium">{t('interactions.archived_reason_label')}:</span>{' '}
