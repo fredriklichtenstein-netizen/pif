@@ -23,6 +23,7 @@ import enAnnouncements from '../locales/en/announcements.json';
 import enBlocking from '../locales/en/blocking.json';
 import enTerms from '../locales/en/terms.json';
 import enWalkthrough from '../locales/en/walkthrough.json';
+import enModeration from '../locales/en/moderation.json';
 
 // Import Swedish translations
 import svNavigation from '../locales/sv/navigation.json';
@@ -43,6 +44,7 @@ import svAnnouncements from '../locales/sv/announcements.json';
 import svBlocking from '../locales/sv/blocking.json';
 import svTerms from '../locales/sv/terms.json';
 import svWalkthrough from '../locales/sv/walkthrough.json';
+import svModeration from '../locales/sv/moderation.json';
 
 const resources = {
   en: {
@@ -64,7 +66,8 @@ const resources = {
       ...enAnnouncements,
       ...enBlocking,
       ...enTerms,
-      ...enWalkthrough
+      ...enWalkthrough,
+      ...enModeration
     }
   },
   sv: {
@@ -86,7 +89,8 @@ const resources = {
       ...svAnnouncements,
       ...svBlocking,
       ...svTerms,
-      ...svWalkthrough
+      ...svWalkthrough,
+      ...svModeration
     }
   }
 };

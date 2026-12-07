@@ -61,6 +61,7 @@ const NotFound = enhancedLazy(() => import("@/pages/NotFound"));
 const PostRedirect = enhancedLazy(() => import("@/pages/PostRedirect"));
 const Privacy = enhancedLazy(() => import("@/pages/Privacy"));
 const Terms = enhancedLazy(() => import("@/pages/Terms"));
+const Moderation = enhancedLazy(() => import("@/pages/Moderation"));
 
 const withSuspense = (Component: React.ComponentType) => (
   <Suspense fallback={<LoadingFallback />}>
@@ -110,6 +111,10 @@ export const privateRoutes = [
   { 
     path: "/profile", 
     element: <PrivateRoute>{withSuspense(Profile)}</PrivateRoute>
+  },
+  {
+    path: "/moderering",
+    element: <PrivateRoute>{withSuspense(Moderation)}</PrivateRoute>
   },
   { 
     path: "/account-settings", 

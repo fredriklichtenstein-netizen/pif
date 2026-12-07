@@ -127,7 +127,12 @@ export function ItemCardHeader({
       onDeleteSuccess?.();
     } catch (err: any) {
       console.error('Restore failed', err);
-      toast({ title: t('ui.republish_failed'), description: err?.message, variant: 'destructive' });
+      const blocked = /moderator_archived/.test(String(err?.message ?? ''));
+      toast({
+        title: t('ui.republish_failed'),
+        description: blocked ? t('moderation.republish_blocked') : err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setIsRestoring(false);
     }
