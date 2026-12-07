@@ -276,7 +276,7 @@ export function MessageItem({
             <DropdownMenuItem onClick={() => setReportOpen(true)}>
               <Flag className="h-4 w-4 mr-2" />
               {t("messages.report_message", {
-                defaultValue: "Rapportera meddelande",
+                defaultValue: "Anmäl meddelande",
               })}
             </DropdownMenuItem>
             <BlockUserMenuItem userId={otherUserId} name={otherDisplayName} />

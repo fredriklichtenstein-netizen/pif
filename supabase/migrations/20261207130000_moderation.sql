@@ -181,7 +181,7 @@ BEGIN
       p_user_id => v_mod.user_id,
       p_type    => 'moderation_report',
       p_payload => jsonb_build_object(
-        'title', 'Ny rapport (' || v_what || '): ' || coalesce(new.reason, 'okänd anledning'),
+        'title', 'Ny anmälan (' || v_what || '): ' || coalesce(new.reason, 'okänd anledning'),
         'content', 'Hanteras inom 24 timmar.',
         'reference_id', new.id::text,
         'reference_type', 'report',

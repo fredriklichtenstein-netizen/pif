@@ -19,9 +19,9 @@ import {
 } from "@/components/ui/dialog";
 import { MainNav } from "@/components/MainNav";
 import { flashToast } from "@/lib/flashToast";
-import { feedPostPath } from "@/lib/feedLinks";
 import { useModerationStore } from "@/stores/moderationStore";
 import { useProfileSheetStore } from "@/stores/profileSheetStore";
+import { ModerationPostDialog } from "@/components/moderation/ModerationPostDialog";
 
 /**
  * Moderering (Trello D6): reports from users, for moderators only (the RPCs
@@ -91,6 +91,38 @@ export default function Moderation() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState(false);
   const [pending, setPending] = useState<{ report: Report; action: Action } | null>(null);
+  const [viewItem, setViewItem] = useState<number | null>(null);
+
+  // The post opens in a popup so the moderator stays on this page. A
+  // reported comment is opened and highlighted via ?post=&comment=, which
+  // the comment hooks read when the card mounts.
+  const openPost = (itemId: number, commentId?: number | null) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("post", String(itemId));
+        if (commentId) next.set("comment", String(commentId));
+        else next.delete("comment");
+        return next;
+      },
+      { replace: true },
+    );
+    setViewItem(itemId);
+  };
+  const closePost = () => {
+    setViewItem(null);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("post");
+        next.delete("comment");
+        return next;
+      },
+      { replace: true },
+    );
+    // The moderator may have acted from the card's own menu.
+    void fetchReports(tab);
+  };
 
   const fetchReports = useCallback(async (status: "open" | "handled") => {
     setError(false);
@@ -174,6 +206,7 @@ export default function Moderation() {
                 focused={r.id === focusId}
                 lang={i18n.language ?? "sv"}
                 onAction={(action) => setPending({ report: r, action })}
+                onOpenPost={openPost}
               />
             ))}
           </div>
@@ -199,6 +232,7 @@ export default function Moderation() {
           void fetchReports(tab);
         }}
       />
+      <ModerationPostDialog itemId={viewItem} onClose={closePost} />
       <MainNav />
     </>
   );
@@ -217,23 +251,20 @@ function ReportCard({
   focused,
   lang,
   onAction,
+  onOpenPost,
 }: {
   report: Report;
   focused: boolean;
   lang: string;
   onAction: (a: Action) => void;
+  onOpenPost: (itemId: number, commentId?: number | null) => void;
 }) {
   const { t } = useTranslation();
   const openProfile = useProfileSheetStore((s) => s.open);
   const deadline = new Date(new Date(r.created_at).getTime() + DAY);
   const overdue = r.status === "open" && deadline.getTime() < Date.now();
 
-  const placeLink =
-    r.item_id != null
-      ? r.target_kind === "comment" && r.target_id && r.comment_exists
-        ? feedPostPath(r.item_id, `comment=${r.target_id}`)
-        : feedPostPath(r.item_id)
-      : null;
+  const showComment = r.target_kind === "comment" && !!r.target_id && !!r.comment_exists;
 
   const itemArchived = r.item_status === "archived";
   const canDeleteComment = r.target_kind === "comment" && !!r.target_id && r.comment_exists;
@@ -327,11 +358,28 @@ function ReportCard({
           </dd>
         </dl>
 
-        {placeLink && (
-          <Link to={placeLink} className="inline-block text-sm text-primary hover:underline">
-            {t(r.target_kind === "comment" && r.comment_exists ? "moderation.open_comment" : "moderation.open_post")} →
-          </Link>
-        )}
+        {(r.item_id != null && r.target_kind !== "user") || r.reported_user_id ? (
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {r.item_id != null && r.target_kind !== "user" && (
+              <button
+                type="button"
+                className="text-sm text-primary hover:underline"
+                onClick={() => onOpenPost(r.item_id!, showComment ? r.target_id : null)}
+              >
+                {t(showComment ? "moderation.open_comment" : "moderation.open_post")}
+              </button>
+            )}
+            {r.reported_user_id && (
+              <button
+                type="button"
+                className="text-sm text-primary hover:underline"
+                onClick={() => openProfile({ id: r.reported_user_id!, name: r.reported_name ?? undefined })}
+              >
+                {t("moderation.open_profile")}
+              </button>
+            )}
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap gap-2 pt-1">
           {canDeleteComment && (

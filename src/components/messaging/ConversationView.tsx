@@ -649,7 +649,7 @@ export function ConversationView({
               )}
               <DropdownMenuItem onClick={() => setReportOpen(true)}>
                 <Flag className="h-4 w-4 mr-2" />
-                Rapportera problem med detta utbyte
+                Anmäl ett problem med det här utbytet
               </DropdownMenuItem>
               {!isBlockedConversation && (
                 <BlockUserMenuItem userId={otherParticipant?.user_id} name={otherName} />
