@@ -42,7 +42,7 @@ Alla typer nedan är *kopplade till användaren*, ingen används för spårning:
 | User Content → **Photos or Videos** | Inläggsbilder, profilbild | App Functionality; Developer's Advertising or Marketing (bilder från offentliga inlägg kan visas i nyhetsbrevet och sociala medier, policyn avsnitt 2) |
 | User Content → **Emails or Text Messages** | Chattmeddelanden i appen | App Functionality |
 | User Content → **Other User Content** | Inläggstitlar och texter, kommentarer, betyg | App Functionality; Developer's Advertising or Marketing (titlar på offentliga inlägg, som ovan) |
-| User Content → **Customer Support** | Feedbackformulär (text, valfri skärmdump), rapporter | App Functionality |
+| User Content → **Customer Support** | Feedbackformulär (text, valfri skärmdump), anmälningar | App Functionality |
 | Identifiers → **User ID** | Konto-ID (även Apple/Google-identifierare) | App Functionality; Analytics |
 | Usage Data → **Product Interaction** | Kampanjattribution: efter en nyhetsbrevslänk, om kontot skapades och första inlägg/intresse/sparning (siffror per utskick, policyn avsnitt 6) | Analytics |
 
@@ -62,7 +62,7 @@ Noteringar:
 - **Support-URL:** https://pif.today (kontakt hej@pif.community finns i appen och i policyn)
 - **Marknadsförings-URL:** (tom)
 - **Copyright:** © 2026 PIF App AB
-- **Build:** 2.0.0 (4) – det senaste TestFlight-bygget
+- **Build:** 2.0.0 (5) – det senaste TestFlight-bygget (moderering i appen)
 - **Inloggning för granskningen:** demokontot (profilnamn Anna Karlsson, område Stockholm). Fyll i e-post och lösenord själv i Connect – de står inte här.
 
 ### Promotional Text (Reklamtext, 170 tecken)
@@ -90,7 +90,7 @@ Profil och Startsida är minst säljande – hoppa över dem om ni vill ha färr
 • Chatt med den du valt, och notiser när något händer
 • Logga in med Apple, Google eller e-post
 • Spara utkast och schemalägg inlägg
-• Blockera och rapportera användare och inlägg
+• Blockera och anmäl användare och inlägg
 
 ### Beskrivning
 
@@ -112,7 +112,7 @@ TRYGGT OCH ENKELT
 • Upphämtningsadressen delas bara med den du valt att ge till.
 • Chatta direkt i appen och få notiser när någon visar intresse, kommenterar eller skriver till dig.
 • Lämna omdömen efter genomförda utbyten.
-• Blockera och rapportera användare som inte sköter sig.
+• Blockera och anmäl användare som inte sköter sig.
 
 GRATIS
 PIF är gratis att använda och fritt från reklam.
@@ -126,11 +126,11 @@ PIF is a free app for giving away and wishing for things among neighbours (Swedi
 To test:
 1. "Flöde" (Feed) lists posts from neighbours. "Filtrera" -> "Mina inlägg" shows only the demo account's posts.
 2. "Karta" (Map) shows posts as pins at an approximate location. Exact addresses are never shown to other users.
-3. Tap a post, then "Visa intresse" (show interest). The owner of a post chooses a receiver with "Välj mottagare"; a chat between the two then opens under "Meddelanden".
+3. Tap a post, then "Visa intresse" (show interest). The owner of a post chooses a receiver with "Välj mottagare"; a chat between the two then opens under "Inkorg" (Inbox).
 4. "Posta" creates a pif or a wish in four steps (photo, details, location). Creating a post does not notify other users.
-5. User safety (Guideline 1.2): the "..." menu on a post, comment, chat message or profile has "Rapportera" (report) and "Blockera" (block). Blocking works both ways and hides the other user's posts and comments. Blocked users are listed under Profil -> "Kontoinställningar" -> "Konto" -> "Blockerade användare". Reports are emailed to hej@pif.community and handled within 24 hours.
+5. User safety (Guideline 1.2): the "..." menu on a post, comment, chat message or profile has "Anmäl" (report) and "Blockera" (block). Blocking works both ways and hides the other user's posts and comments. Blocked users are listed under Profil -> "Inställningar" -> "Konto" -> "Blockerade användare". Each report notifies PIF's moderators (push and email to hej@pif.community); they handle it within 24 hours in the app, where they can remove the content and suspend the account.
 6. Terms of use (pif.today/villkor) must be accepted ("Jag godkänner") before posting, commenting or messaging.
-7. Account deletion: Profil -> "Kontoinställningar" -> "Konto" -> "Radera konto".
+7. Account deletion: Profil -> "Inställningar" -> "Farozon" -> "Radera mitt konto".
 
 Location is only used to show distance to posts and to set the pickup location of the user's own posts. Push notifications are optional and only sent for activity on the user's own posts and chats. There are no in-app purchases, payments or ads.
 
