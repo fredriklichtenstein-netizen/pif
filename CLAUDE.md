@@ -667,10 +667,24 @@ It is not a second product — no native-only features or UI.
   and number of earlier reports, and links via `APP_URL` to `/feed?post=…&comment=…`. Chat
   messages arrive as `commentId`; the function tells them apart from comments by looking the
   id up in both tables (ids can collide, so it also matches the text).
-- **Moderation routine (Apple: act within 24 h):** hej@pif.community is checked daily. For each
-  report: look at the post/comment/message (links in the email), remove content that breaks the
-  rules (archive the post or delete the comment), and for serious or repeated cases delete the
-  account. Note the outcome in a reply to the report email so there's a trail.
+- **Moderation in the app (Trello D6, staging 2026-12-07; migration `20261207130000_moderation`):**
+  moderators are rows in `moderators` (server-only, granted by SQL only; production: hej@pif.community
+  + Fredrik's account; staging: hej@ + Testare A). Page `/moderering` (Settings → Moderering, shown
+  only to moderators) lists reports (`mod_list_reports`) with actions `mod_delete_comment`,
+  `mod_hide_message` (only a message a report names; moderators never read chats),
+  `mod_archive_item`, `mod_suspend_user` / `mod_unsuspend_user`, `mod_set_report_status`; each
+  logs to `moderation_actions`, marks the report handled and notifies the person with the reason.
+  `reports` gained `target_kind`/`target_id`/`reported_text` (set by `send-report`, whose email
+  button now opens `/moderering?report=<id>`) and `status`/`handled_at`. A new report notifies
+  every moderator (`moderation_report`, push always on, no preference). **Suspension:**
+  `user_suspensions` + BEFORE INSERT guards on `items`, `comments`, `messages`, `interests`
+  (`user_suspended`); the app's `ensureTermsAccepted()` checks it first and shows why, and the
+  Posta page says so up front. A moderator can't be suspended. A post archived by a moderator
+  (`archived_reason = 'moderator'`) can't be re-published by its owner (`moderator_archived`).
+- **Moderation routine (Apple: act within 24 h):** moderators get a push/in-app notice per report
+  (and hej@pif.community the email). Handle it on `/moderering`: remove what breaks the rules,
+  suspend for serious or repeated cases (account deletion stays a manual step), or mark it handled
+  with a note. The page's log is the trail.
 
 ## Share links / link previews (`workers/share`)
 
