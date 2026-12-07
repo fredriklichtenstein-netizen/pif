@@ -13,8 +13,36 @@ const corsHeaders = {
 const REPORT_TO = "hej@pif.community";
 // pif.today is the verified sending domain (same as send-feedback and
 // send-notification-email); it can only send, it has no MX record.
-const REPORT_FROM = "PIF Reports <reports@pif.today>";
-const APP_URL = "https://app.pif.community";
+const REPORT_FROM = "PIF Rapporter <reports@pif.today>";
+// Replies (the moderation log) must land in the team inbox: reports@pif.today
+// can't receive anything.
+const REPLY_TO = "hej@pif.community";
+// Same secret as send-notification-email: https://pif.today on production,
+// https://staging.pif.today on staging.
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://pif.today").replace(/\/$/, "");
+const IS_STAGING = APP_URL.includes("staging");
+
+// The app sends the reason label in the reporter's language; the email is
+// for the team, so English labels are shown in Swedish.
+const REASON_SV: Record<string, string> = {
+  "inappropriate content": "Olämpligt innehåll",
+  "misleading information": "Felaktig information",
+  harassment: "Trakasserier",
+  other: "Annat",
+};
+
+const stockholmTime = (d: Date) =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Stockholm",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+
+const shortName = (first?: string | null, last?: string | null) =>
+  [first, last ? `${last.trim().charAt(0)}.` : ""].filter(Boolean).join(" ");
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -116,6 +144,8 @@ serve(async (req) => {
     }
 
     let reportedName = "";
+    let reportedEmail = "";
+    let earlierReports = 0;
     if (reportedUserId) {
       try {
         const { data: p } = await admin
@@ -124,6 +154,68 @@ serve(async (req) => {
           .eq("id", reportedUserId)
           .maybeSingle();
         reportedName = p ? [p.first_name, p.last_name].filter(Boolean).join(" ") : "";
+      } catch (_) {
+        // best-effort
+      }
+      try {
+        const { data: u } = await admin.auth.admin.getUserById(reportedUserId);
+        reportedEmail = u?.user?.email ?? "";
+      } catch (_) {
+        // best-effort
+      }
+      try {
+        // Counted before this report is stored.
+        const { count } = await admin
+          .from("reports")
+          .select("id", { count: "exact", head: true })
+          .eq("reported_user_id", reportedUserId);
+        earlierReports = count ?? 0;
+      } catch (_) {
+        // best-effort
+      }
+    }
+
+    // What was reported. The app sends a chat message's id as `commentId`
+    // (installed builds too), so look it up to tell the two apart. Both ids
+    // are bigints from separate sequences and can collide, so a match must
+    // also agree on the text (or, without text, the author).
+    const itemIdNumForLookup = itemIdRaw && Number.isFinite(Number(itemIdRaw)) ? Number(itemIdRaw) : null;
+    let kind: "post" | "comment" | "message" | "user" = itemIdRaw ? "post" : "user";
+    if (commentIdRaw) {
+      kind = "comment";
+      try {
+        const [{ data: c }, { data: m }] = await Promise.all([
+          admin.from("comments").select("content, user_id").eq("id", commentIdRaw).maybeSingle(),
+          admin.from("messages").select("content, sender_id").eq("id", commentIdRaw).maybeSingle(),
+        ]);
+        const fits = (content?: string | null, author?: string | null) =>
+          commentText != null ? (content ?? "").slice(0, 4000) === commentText : !!reportedUserId && author === reportedUserId;
+        if (m && fits(m.content, m.sender_id) && !(c && fits(c.content, c.user_id))) kind = "message";
+      } catch (_) {
+        // best-effort: stays "comment"
+      }
+    }
+
+    let postTitle = "";
+    let postType = "";
+    let postAuthor = "";
+    if (itemIdNumForLookup != null) {
+      try {
+        const { data: it } = await admin
+          .from("items")
+          .select("title, item_type, user_id")
+          .eq("id", itemIdNumForLookup)
+          .maybeSingle();
+        if (it) {
+          postTitle = it.title ?? "";
+          postType = it.item_type === "request" ? "önskan" : "piff";
+          const { data: owner } = await admin
+            .from("profiles")
+            .select("first_name, last_name")
+            .eq("id", it.user_id)
+            .maybeSingle();
+          postAuthor = owner ? shortName(owner.first_name, owner.last_name) : "";
+        }
       } catch (_) {
         // best-effort
       }
@@ -163,29 +255,116 @@ serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     let emailOk = false;
     if (resendKey) {
-      const isComment = !!commentIdRaw;
-      const isUserReport = !itemIdRaw;
-      const postUrl = itemIdRaw ? `${APP_URL}/item/${encodeURIComponent(itemIdRaw)}` : "";
-      const row = (label: string, value: string) =>
-        `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
-      const html = `
-        <h2>Ny rapport på PIF</h2>
-        <table cellpadding="6" style="border-collapse:collapse">
-          ${row("Rapportör", escape(reporterName))}
-          ${row("Rapportör-email", escape(reporterEmail))}
-          ${row("Rapportör-ID", `<code>${escape(userId)}</code>`)}
-          ${reportedUserId ? row("Rapporterad användare", escape(reportedName || "(namn saknas)")) : ""}
-          ${reportedUserId ? row("Användar-ID", `<code>${escape(reportedUserId)}</code>`) : ""}
-          ${itemIdRaw ? row("Inlägg-ID", `<code>${escape(itemIdRaw)}</code>`) : ""}
-          ${itemIdRaw ? row("Inlägg-URL", `<a href="${escape(postUrl)}">${escape(postUrl)}</a>`) : ""}
-          ${isComment ? row("Kommentar-ID", `<code>${escape(commentIdRaw)}</code>`) : ""}
-          ${commentText ? row("Kommentar", escapeMultiline(commentText)) : ""}
-          ${row("Anledning", escape(reason))}
-          ${reasonText ? row("Beskrivning", escapeMultiline(reasonText)) : ""}
-          ${comments ? row("Övriga kommentarer", escapeMultiline(comments)) : ""}
-          ${insertedId ? row("Report-ID", `<code>${escape(insertedId)}</code>`) : ""}
-        </table>
-      `;
+      const now = new Date();
+      const deadline = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      const reasonSv = REASON_SV[reason.toLowerCase()] ?? reason;
+      const what = { post: "inlägg", comment: "kommentar", message: "chattmeddelande", user: "profil" }[kind];
+      const headline = {
+        post: "Ett inlägg har rapporterats",
+        comment: "En kommentar har rapporterats",
+        message: "Ett chattmeddelande har rapporterats",
+        user: "En person har rapporterats",
+      }[kind];
+      const who = reportedName || "okänd användare";
+      const subject = `${IS_STAGING ? "[Staging] " : ""}Rapport: ${
+        kind === "user" ? `profilen ${who}` : `${what} av ${who}`
+      } – ${reasonSv}`;
+
+      // Straight to the post (and comment) in the feed; a profile report opens
+      // the person's posts. A chat isn't readable by the team, so a message
+      // report links to the post it belongs to.
+      const params = new URLSearchParams();
+      if (itemIdRaw) params.set("post", itemIdRaw);
+      if (kind === "comment") params.set("comment", commentIdRaw);
+      if (kind === "user" && reportedUserId) params.set("user", reportedUserId);
+      const link = `${APP_URL}/feed?${params.toString()}`;
+      const linkLabel = {
+        post: "Öppna inlägget i appen",
+        comment: "Öppna kommentaren i appen",
+        message: "Öppna inlägget i appen",
+        user: "Visa personens inlägg i appen",
+      }[kind];
+
+      const quoted = kind === "comment" || kind === "message" ? commentText : kind === "post" ? postTitle : null;
+      const postLine = itemIdRaw && kind !== "post"
+        ? `På inlägget ”${postTitle || itemIdRaw}”${postAuthor ? ` (${postType} av ${postAuthor})` : ""}`
+        : kind === "post" && postAuthor
+        ? `${postType === "önskan" ? "Önskan" : "Piff"} av ${postAuthor}`
+        : "";
+      const description = [reasonText, comments].filter(Boolean).join("\n\n");
+      const earlier = earlierReports === 0
+        ? "inga tidigare rapporter"
+        : earlierReports === 1
+        ? "1 tidigare rapport"
+        : `${earlierReports} tidigare rapporter`;
+      const ids = [
+        insertedId && `Rapport-ID ${insertedId}`,
+        kind === "comment" && `Kommentar-ID ${commentIdRaw}`,
+        kind === "message" && `Meddelande-ID ${commentIdRaw}`,
+        itemIdRaw && `Inlägg ${itemIdRaw}`,
+        reportedUserId && `Rapporterad ${reportedUserId}`,
+        `Rapportör ${userId}`,
+      ].filter(Boolean) as string[];
+
+      const label = (s: string) =>
+        `<div style="font-size:12px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.04em">${s}</div>`;
+      const personRow = (title: string, name: string, sub: string) =>
+        `<tr><td style="padding:8px 0;border-top:1px solid #eee;color:#888;width:42%;vertical-align:top">${title}</td><td style="padding:8px 0;border-top:1px solid #eee">${name}${sub ? `<br><span style="color:#888;font-size:13px">${sub}</span>` : ""}</td></tr>`;
+
+      const html = `<div style="background:#f4f4f5;padding:12px 0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111">
+<div style="max-width:600px;margin:12px auto 40px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e4e4e7">
+<div style="padding:20px 24px;border-bottom:1px solid #eee"><img src="https://pif.today/pif-logo-long.png" alt="PIF" height="28"></div>
+<div style="padding:24px">
+<div style="display:inline-block;background:#FFE4EC;color:#B0154A;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px">Hanteras senast ${escape(stockholmTime(deadline))}</div>
+<h1 style="font-size:20px;margin:12px 0 4px">${headline}</h1>
+<p style="margin:0 0 20px;color:#555;font-size:14px">Anledning: <strong style="color:#111">${escape(reasonSv)}</strong></p>
+${quoted ? `${label("Det rapporterade")}<blockquote style="margin:8px 0 6px;padding:12px 14px;background:#f8f8f8;border-left:3px solid #00CC99;border-radius:4px;font-size:15px">${escapeMultiline(quoted)}</blockquote>` : ""}
+${postLine ? `<p style="margin:0 0 20px;font-size:13px;color:#555">${escape(postLine)}</p>` : quoted ? `<div style="height:14px"></div>` : ""}
+${description ? `${label("Rapportörens beskrivning")}<p style="margin:8px 0 20px;font-size:14px">${escapeMultiline(description)}</p>` : ""}
+<table cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse;margin-bottom:20px">
+${reportedUserId ? personRow("Rapporterad person", escape(reportedName || "(namn saknas)"), [escape(reportedEmail), earlier].filter(Boolean).join(" · ")) : ""}
+${personRow("Rapporterad av", escape(reporterName), escape(reporterEmail))}
+${personRow("Inskickad", escape(stockholmTime(now)), "")}
+</table>
+<a href="${escape(link)}" style="display:inline-block;background:#00CC99;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${linkLabel}</a>
+<div style="margin-top:24px;padding:14px 16px;background:#f8f8f8;border-radius:8px;font-size:13px;color:#444;line-height:1.5">
+<strong>Så här hanterar du rapporten</strong> (Apple kräver åtgärd inom 24 h)<br>
+1. Läs innehållet ovan och i appen.<br>
+2. Bryter det mot villkoren: ta bort kommentaren eller arkivera inlägget.<br>
+3. Allvarligt eller upprepat: radera kontot.<br>
+4. Svara på det här mejlet med vad du gjorde, så finns det kvar som logg.
+</div>
+</div>
+<div style="padding:12px 24px;background:#fafafa;border-top:1px solid #eee;font-size:11px;color:#999">${ids.map(escape).join(" · ")}</div>
+</div>
+</div>`;
+
+      const text = [
+        `Hanteras senast ${stockholmTime(deadline)}`,
+        "",
+        headline,
+        `Anledning: ${reasonSv}`,
+        "",
+        ...(quoted ? ["Det rapporterade:", quoted, ""] : []),
+        ...(postLine ? [postLine, ""] : []),
+        ...(description ? ["Rapportörens beskrivning:", description, ""] : []),
+        ...(reportedUserId
+          ? [`Rapporterad person: ${reportedName || "(namn saknas)"}${reportedEmail ? `, ${reportedEmail}` : ""} (${earlier})`]
+          : []),
+        `Rapporterad av: ${reporterName}${reporterEmail ? `, ${reporterEmail}` : ""}`,
+        `Inskickad: ${stockholmTime(now)}`,
+        "",
+        `${linkLabel}: ${link}`,
+        "",
+        "Så här hanterar du rapporten (Apple kräver åtgärd inom 24 h):",
+        "1. Läs innehållet ovan och i appen.",
+        "2. Bryter det mot villkoren: ta bort kommentaren eller arkivera inlägget.",
+        "3. Allvarligt eller upprepat: radera kontot.",
+        "4. Svara på det här mejlet med vad du gjorde, så finns det kvar som logg.",
+        "",
+        ids.join(" · "),
+      ].join("\n");
+
       try {
         const emailRes = await fetch("https://api.resend.com/emails", {
           method: "POST",
@@ -196,8 +375,10 @@ serve(async (req) => {
           body: JSON.stringify({
             from: REPORT_FROM,
             to: [REPORT_TO],
-            subject: `PIF-rapport${isUserReport ? " (användare)" : isComment ? " (kommentar)" : ""}: ${reason}`,
+            reply_to: REPLY_TO,
+            subject,
             html,
+            text,
           }),
         });
         emailOk = emailRes.ok;

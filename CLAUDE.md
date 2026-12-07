@@ -671,6 +671,12 @@ It is not a second product — no native-only features or UI.
   hard-coded to Fredrik's personal Gmail). `send-report` also takes `reportedUserId` (column
   `reports.reported_user_id`), so a person can be reported from their profile sheet; after any
   report the app offers to block the person.
+- **Report email** (Trello E6, 2026-12-07): reply-to is hej@pif.community (reports@pif.today
+  can't receive, so before this, replies, i.e. the moderation log, were lost). It shows a
+  "Hanteras senast" deadline (+24 h), the reported text, the post, the reported person's email
+  and number of earlier reports, and links via `APP_URL` to `/feed?post=…&comment=…`. Chat
+  messages arrive as `commentId`; the function tells them apart from comments by looking the
+  id up in both tables (ids can collide, so it also matches the text).
 - **Moderation routine (Apple: act within 24 h):** hej@pif.community is checked daily. For each
   report: look at the post/comment/message (links in the email), remove content that breaks the
   rules (archive the post or delete the comment), and for serious or repeated cases delete the
