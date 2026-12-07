@@ -74,7 +74,7 @@ function SwedishPolicy() {
             <tr><td className={td}>Skicka aviseringar om aktivitet som rör dig</td><td className={td}>Fullgörande av avtal (GDPR art. 6.1.b)</td></tr>
             <tr><td className={td}>Skicka vårt nyhetsbrev (du kan avsluta det i varje utskick och under Inställningar)</td><td className={td}>Berättigat intresse (GDPR art. 6.1.f)</td></tr>
             <tr><td className={td}>Visa vad som finns i PIF: bilder och rubriker från offentliga inlägg kan visas i vårt nyhetsbrev och när vi berättar om PIF i sociala medier (aldrig din adress eller ditt namn)</td><td className={td}>Berättigat intresse (GDPR art. 6.1.f)</td></tr>
-            <tr><td className={td}>Hantera rapporter och säkerhet</td><td className={td}>Berättigat intresse (GDPR art. 6.1.f)</td></tr>
+            <tr><td className={td}>Hantera anmälningar och säkerhet</td><td className={td}>Berättigat intresse (GDPR art. 6.1.f)</td></tr>
             <tr><td className={td}>Förbättra tjänsten</td><td className={td}>Berättigat intresse (GDPR art. 6.1.f)</td></tr>
           </tbody>
         </table>
@@ -86,7 +86,7 @@ function SwedishPolicy() {
       <ul className={ul}>
         <li><strong>Supabase Ireland Ltd</strong> — databaslagring och autentisering (EU-server)</li>
         <li><strong>Mapbox Inc</strong> — karttjänst för att visa ungefärliga platser</li>
-        <li><strong>Resend Inc</strong> — e-postutskick för aviseringar, rapporter och nyhetsbrevet (för nyhetsbrevet lagras din e-postadress, ditt namn och ditt språkval hos Resend)</li>
+        <li><strong>Resend Inc</strong> — e-postutskick för aviseringar, anmälningar och nyhetsbrevet (för nyhetsbrevet lagras din e-postadress, ditt namn och ditt språkval hos Resend)</li>
         <li><strong>Cloudflare Inc</strong> — drift av webbplatsen, länkförhandsvisningar och anonym besöksstatistik</li>
         <li><strong>GitHub Inc</strong> — versionshantering av applikationskod</li>
         <li><strong>Google Ireland Ltd</strong> — inloggning med Google, om du väljer det. Google hanterar själva inloggningen enligt sin egen integritetspolicy</li>

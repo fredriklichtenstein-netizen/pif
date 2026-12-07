@@ -684,7 +684,7 @@ It is not a second product — no native-only features or UI.
   `mod_hide_message` (only a message a report names; moderators never read chats),
   `mod_archive_item`, `mod_suspend_user` / `mod_unsuspend_user`, `mod_set_report_status`; each
   logs to `moderation_actions`, marks the report handled and notifies the person with the reason.
-  `reports` gained `target_kind`/`target_id`/`reported_text` (set by `send-report`, whose email
+  The reported post (and comment, highlighted) opens in a popup on the page (`ModerationPostDialog`), the person in the profile sheet, so the moderator never leaves it. **In Swedish a report is an *anmälan* (verb *anmäla*), never "rapport"** (Fredrik, 2026-12-07) — in the app, the email and notification texts. `reports` gained `target_kind`/`target_id`/`reported_text` (set by `send-report`, whose email
   button now opens `/moderering?report=<id>`) and `status`/`handled_at`. A new report notifies
   every moderator (`moderation_report`, push always on, no preference). **Suspension:**
   `user_suspensions` + BEFORE INSERT guards on `items`, `comments`, `messages`, `interests`

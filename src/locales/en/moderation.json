@@ -68,6 +68,7 @@
     "suspended_contact": "Think this is a mistake? Write to hej@pif.community.",
     "suspended_ok": "I understand",
     "archived_by_moderator": "Archived by PIF's moderation",
-    "republish_blocked": "This post was archived by PIF's moderation and can't be republished."
+    "republish_blocked": "This post was archived by PIF's moderation and can't be republished.",
+    "post_missing": "The post no longer exists."
   }
 }

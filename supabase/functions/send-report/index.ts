@@ -13,7 +13,7 @@ const corsHeaders = {
 const REPORT_TO = "hej@pif.community";
 // pif.today is the verified sending domain (same as send-feedback and
 // send-notification-email); it can only send, it has no MX record.
-const REPORT_FROM = "PIF Rapporter <reports@pif.today>";
+const REPORT_FROM = "PIF Anmälningar <reports@pif.today>";
 // Replies (the moderation log) must land in the team inbox: reports@pif.today
 // can't receive anything.
 const REPLY_TO = "hej@pif.community";
@@ -268,13 +268,13 @@ serve(async (req) => {
       const reasonSv = REASON_SV[reason.toLowerCase()] ?? reason;
       const what = { post: "inlägg", comment: "kommentar", message: "chattmeddelande", user: "profil" }[kind];
       const headline = {
-        post: "Ett inlägg har rapporterats",
-        comment: "En kommentar har rapporterats",
-        message: "Ett chattmeddelande har rapporterats",
-        user: "En person har rapporterats",
+        post: "Ett inlägg har anmälts",
+        comment: "En kommentar har anmälts",
+        message: "Ett chattmeddelande har anmälts",
+        user: "En person har anmälts",
       }[kind];
       const who = reportedName || "okänd användare";
-      const subject = `${IS_STAGING ? "[Staging] " : ""}Rapport: ${
+      const subject = `${IS_STAGING ? "[Staging] " : ""}Anmälan: ${
         kind === "user" ? `profilen ${who}` : `${what} av ${who}`
       } – ${reasonSv}`;
 
@@ -290,7 +290,7 @@ serve(async (req) => {
       const link = insertedId
         ? `${APP_URL}/moderering?report=${insertedId}`
         : `${APP_URL}/feed?${params.toString()}`;
-      const linkLabel = insertedId ? "Hantera rapporten i appen" : {
+      const linkLabel = insertedId ? "Hantera anmälan i appen" : {
         post: "Öppna inlägget i appen",
         comment: "Öppna kommentaren i appen",
         message: "Öppna inlägget i appen",
@@ -305,17 +305,17 @@ serve(async (req) => {
         : "";
       const description = [reasonText, comments].filter(Boolean).join("\n\n");
       const earlier = earlierReports === 0
-        ? "inga tidigare rapporter"
+        ? "inga tidigare anmälningar"
         : earlierReports === 1
-        ? "1 tidigare rapport"
-        : `${earlierReports} tidigare rapporter`;
+        ? "1 tidigare anmälan"
+        : `${earlierReports} tidigare anmälningar`;
       const ids = [
-        insertedId && `Rapport-ID ${insertedId}`,
+        insertedId && `Anmälan-ID ${insertedId}`,
         kind === "comment" && `Kommentar-ID ${commentIdRaw}`,
         kind === "message" && `Meddelande-ID ${commentIdRaw}`,
         itemIdRaw && `Inlägg ${itemIdRaw}`,
-        reportedUserId && `Rapporterad ${reportedUserId}`,
-        `Rapportör ${userId}`,
+        reportedUserId && `Anmäld ${reportedUserId}`,
+        `Anmälare ${userId}`,
       ].filter(Boolean) as string[];
 
       const label = (s: string) =>
@@ -330,21 +330,21 @@ serve(async (req) => {
 <div style="display:inline-block;background:#FFE4EC;color:#B0154A;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px">Hanteras senast ${escape(stockholmTime(deadline))}</div>
 <h1 style="font-size:20px;margin:12px 0 4px">${headline}</h1>
 <p style="margin:0 0 20px;color:#555;font-size:14px">Anledning: <strong style="color:#111">${escape(reasonSv)}</strong></p>
-${quoted ? `${label("Det rapporterade")}<blockquote style="margin:8px 0 6px;padding:12px 14px;background:#f8f8f8;border-left:3px solid #00CC99;border-radius:4px;font-size:15px">${escapeMultiline(quoted)}</blockquote>` : ""}
+${quoted ? `${label("Det anmälda")}<blockquote style="margin:8px 0 6px;padding:12px 14px;background:#f8f8f8;border-left:3px solid #00CC99;border-radius:4px;font-size:15px">${escapeMultiline(quoted)}</blockquote>` : ""}
 ${postLine ? `<p style="margin:0 0 20px;font-size:13px;color:#555">${escape(postLine)}</p>` : quoted ? `<div style="height:14px"></div>` : ""}
-${description ? `${label("Rapportörens beskrivning")}<p style="margin:8px 0 20px;font-size:14px">${escapeMultiline(description)}</p>` : ""}
+${description ? `${label("Anmälarens beskrivning")}<p style="margin:8px 0 20px;font-size:14px">${escapeMultiline(description)}</p>` : ""}
 <table cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse;margin-bottom:20px">
-${reportedUserId ? personRow("Rapporterad person", escape(reportedName || "(namn saknas)"), [escape(reportedEmail), earlier].filter(Boolean).join(" · ")) : ""}
-${personRow("Rapporterad av", escape(reporterName), escape(reporterEmail))}
+${reportedUserId ? personRow("Anmäld person", escape(reportedName || "(namn saknas)"), [escape(reportedEmail), earlier].filter(Boolean).join(" · ")) : ""}
+${personRow("Anmälare", escape(reporterName), escape(reporterEmail))}
 ${personRow("Inskickad", escape(stockholmTime(now)), "")}
 </table>
 <a href="${escape(link)}" style="display:inline-block;background:#00CC99;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${linkLabel}</a>
 <div style="margin-top:24px;padding:14px 16px;background:#f8f8f8;border-radius:8px;font-size:13px;color:#444;line-height:1.5">
-<strong>Så här hanterar du rapporten</strong> (Apple kräver åtgärd inom 24 h)<br>
+<strong>Så här hanterar du anmälan</strong> (Apple kräver åtgärd inom 24 h)<br>
 1. Läs innehållet ovan och i appen.<br>
 2. Bryter det mot villkoren: ta bort kommentaren, dölj meddelandet eller arkivera inlägget (sidan Moderering i appen).<br>
 3. Allvarligt eller upprepat: stäng av kontot där, eller radera det.<br>
-4. Annars: markera rapporten som hanterad, gärna med en anteckning. Allt loggas i appen.
+4. Annars: markera anmälan som hanterad, gärna med en anteckning. Allt loggas i appen.
 </div>
 </div>
 <div style="padding:12px 24px;background:#fafafa;border-top:1px solid #eee;font-size:11px;color:#999">${ids.map(escape).join(" · ")}</div>
@@ -357,22 +357,22 @@ ${personRow("Inskickad", escape(stockholmTime(now)), "")}
         headline,
         `Anledning: ${reasonSv}`,
         "",
-        ...(quoted ? ["Det rapporterade:", quoted, ""] : []),
+        ...(quoted ? ["Det anmälda:", quoted, ""] : []),
         ...(postLine ? [postLine, ""] : []),
-        ...(description ? ["Rapportörens beskrivning:", description, ""] : []),
+        ...(description ? ["Anmälarens beskrivning:", description, ""] : []),
         ...(reportedUserId
-          ? [`Rapporterad person: ${reportedName || "(namn saknas)"}${reportedEmail ? `, ${reportedEmail}` : ""} (${earlier})`]
+          ? [`Anmäld person: ${reportedName || "(namn saknas)"}${reportedEmail ? `, ${reportedEmail}` : ""} (${earlier})`]
           : []),
-        `Rapporterad av: ${reporterName}${reporterEmail ? `, ${reporterEmail}` : ""}`,
+        `Anmälare: ${reporterName}${reporterEmail ? `, ${reporterEmail}` : ""}`,
         `Inskickad: ${stockholmTime(now)}`,
         "",
         `${linkLabel}: ${link}`,
         "",
-        "Så här hanterar du rapporten (Apple kräver åtgärd inom 24 h):",
+        "Så här hanterar du anmälan (Apple kräver åtgärd inom 24 h):",
         "1. Läs innehållet ovan och i appen.",
         "2. Bryter det mot villkoren: ta bort kommentaren, dölj meddelandet eller arkivera inlägget (sidan Moderering i appen).",
         "3. Allvarligt eller upprepat: stäng av kontot där, eller radera det.",
-        "4. Annars: markera rapporten som hanterad, gärna med en anteckning. Allt loggas i appen.",
+        "4. Annars: markera anmälan som hanterad, gärna med en anteckning. Allt loggas i appen.",
         "",
         ids.join(" · "),
       ].join("\n");

@@ -55,15 +55,15 @@ function SwedishTerms() {
       </ul>
       <p className={p}>Beskriv det du piffar ärligt, och bemöt andra med respekt.</p>
 
-      <h2 className={h2}>4. Nolltolerans, rapporter och blockering</h2>
+      <h2 className={h2}>4. Nolltolerans, anmälningar och blockering</h2>
       <ul className={ul}>
         <li>PIF har nolltolerans mot stötande innehåll och mot användare som trakasserar andra.</li>
         <li>
-          Du kan rapportera inlägg, kommentarer, meddelanden och personer, och blockera den du inte
+          Du kan anmäla inlägg, kommentarer, meddelanden och personer, och blockera den du inte
           vill ha kontakt med.
         </li>
         <li>
-          Vi går igenom rapporter inom 24 timmar. Innehåll som bryter mot villkoren tar vi bort, och
+          Vi går igenom anmälningar inom 24 timmar. Innehåll som bryter mot villkoren tar vi bort, och
           vid allvarliga eller upprepade fall stänger vi av eller raderar kontot.
         </li>
       </ul>

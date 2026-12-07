@@ -82,7 +82,7 @@ const ROWS: Array<{ section: string; rows: Array<[string, string]> }> = [
     ["follows_new", "Nya följare"],
   ] },
   { section: "Trygghet", rows: [
-    ["reports_new", "Rapporter"],
+    ["reports_new", "Anmälningar"],
     ["blocks_new", "Blockeringar"],
   ] },
 ];
