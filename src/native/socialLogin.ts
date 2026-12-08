@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 // an app's web view, so the apps use the system sign-in sheets instead and
 // hand the resulting ID token to Supabase, exactly like the web flow does.
 
-// Public OAuth client ids (Google Cloud project pif-community).
+// Public OAuth client ids (Google Cloud project "PIF App", pif-app-490223).
 // Web client: the audience of Android ID tokens, and the one Supabase trusts.
 export const GOOGLE_WEB_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
@@ -16,7 +16,9 @@ export const GOOGLE_WEB_CLIENT_ID =
 // iOS client (type "iOS", bundle id community.pif.pif). Its reversed form is
 // the URL scheme in ios/App/App/Info.plist; Supabase lists it under the
 // Google provider's additional client ids.
-export const GOOGLE_IOS_CLIENT_ID = import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID || "";
+export const GOOGLE_IOS_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID ||
+  "992970004204-d2vebr9i05cuijh4p9rnmn46rpm66kt4.apps.googleusercontent.com";
 
 export type NativeProvider = "google" | "apple";
 

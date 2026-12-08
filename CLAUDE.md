@@ -28,7 +28,7 @@ SECURITY DEFINER function. The only exception is the selected receiver's own pic
 - Sign in with Google (since 2026-11): Google Identity Services button + `signInWithIdToken`
   (`src/components/auth/GoogleSignInButton.tsx`), **not** `signInWithOAuth` — a redirect makes an
   installed iOS PWA finish the sign-in in Safari, whose storage is separate. One OAuth client
-  (Google Cloud project pif-community) serves staging and production; its *Authorized JavaScript
+  (Google Cloud project "PIF App", `pif-app-490223`, under hej@pif.community) serves staging and production; its *Authorized JavaScript
   origins* must list every app origin, or the button fails with an origin error. Google-only
   accounts have no password (`has_password()` RPC); Settings offers "Skapa lösenord" via the
   recovery link. Privacy policy sections 1, 3 and 6 describe it.
@@ -453,7 +453,7 @@ It is not a second product — no native-only features or UI.
     client id `community.pif.pif` (the bundle id; no secret needed for native ID tokens).
     Enabled on staging 2026-11-15 and on production 2026-11-19 (Fredrik's OK).
   - Google on iOS needs an OAuth client of type "iOS" (bundle id `community.pif.pif`) in Google
-    Cloud project pif-community; its id goes in `GOOGLE_IOS_CLIENT_ID`, its reversed form as a
+    Cloud project "PIF App" (`pif-app-490223`); its id goes in `GOOGLE_IOS_CLIENT_ID`, its reversed form as a
     URL scheme in `Info.plist`, and in Supabase's Google "additional client ids".
   - Privacy policy names Apple (sections 1 and 3; approved by Fredrik and live 2026-11-19).
     Still to do before release: Apple's
