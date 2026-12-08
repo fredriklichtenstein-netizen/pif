@@ -62,7 +62,7 @@ Noteringar:
 - **Support-URL:** https://pif.today (kontakt hej@pif.community finns i appen och i policyn)
 - **Marknadsförings-URL:** (tom)
 - **Copyright:** © 2026 PIF App AB
-- **Build:** 2.0.0 (5) – det senaste TestFlight-bygget (moderering i appen)
+- **Build:** 2.0.0 (6) – det senaste TestFlight-bygget (moderering, villkor i databasen, integritetsmanifest)
 - **Inloggning för granskningen:** demokontot (profilnamn Anna Karlsson, område Stockholm). Fyll i e-post och lösenord själv i Connect – de står inte här.
 
 ### Promotional Text (Reklamtext, 170 tecken)
