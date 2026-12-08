@@ -31,8 +31,8 @@ describe("native social login", () => {
     expect(nativeProviders()).toEqual([]);
   });
 
-  it("offers Apple on iOS, and Google only once an iOS client id is configured", () => {
-    expect(nativeProviders()).toEqual(["apple"]);
+  it("offers Apple first and then Google on iOS", () => {
+    expect(nativeProviders()).toEqual(["apple", "google"]);
   });
 
   it("offers Google but not Apple on Android", () => {
