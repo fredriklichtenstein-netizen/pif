@@ -4,7 +4,7 @@ import { LastUsedBadge } from "./LastUsedBadge";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 
-// Public OAuth client id (pif-community, "Web application"). Staging and
+// Public OAuth client id ("PIF App" project, "Web application"). Staging and
 // production share it; its authorized JavaScript origins list both.
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
