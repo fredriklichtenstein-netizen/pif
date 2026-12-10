@@ -447,18 +447,22 @@ It is not a second product — no native-only features or UI.
   `@capgo/capacitor-social-login` pinned to an exact version): the forms render native buttons
   instead of the web Google button when running natively. The system sheet returns an ID token,
   which goes to `supabase.auth.signInWithIdToken` with a hashed-nonce / raw-nonce pair like the
-  web flow. Apple is offered on iOS only; Google on Android, and on iOS once
-  `GOOGLE_IOS_CLIENT_ID` is set. Facebook/Twitter are compiled out (`capacitor.config.ts`).
+  web flow. Apple is offered on iOS only; Google on Android and iOS (iOS since
+  build 7, 2026-12-08). Facebook/Twitter are compiled out (`capacitor.config.ts`).
   - Apple: entitlement `ios/App/App/App.entitlements`; Supabase Apple provider enabled with
     client id `community.pif.pif` (the bundle id; no secret needed for native ID tokens).
     Enabled on staging 2026-11-15 and on production 2026-11-19 (Fredrik's OK).
   - Google on iOS needs an OAuth client of type "iOS" (bundle id `community.pif.pif`) in Google
     Cloud project "PIF App" (`pif-app-490223`); its id goes in `GOOGLE_IOS_CLIENT_ID`, its reversed form as a
-    URL scheme in `Info.plist`, and in Supabase's Google "additional client ids".
+    URL scheme in `Info.plist`, and in Supabase's Google `external_google_client_id`, a
+    comma-separated list with the **web client first** (`992970004204-1qjd…` web, `…-d2veb…`
+    iOS; staging and production since 2026-12-08). **Trap:** a PATCH of that field replaces the
+    whole list, so always send both ids; `external_google_additional_client_ids` isn't used.
+    hej@pif.community is an owner of the project and its consent-screen support email.
   - Privacy policy names Apple (sections 1 and 3; approved by Fredrik and live 2026-11-19).
-    Still to do before release: Apple's
-    private-relay email service must list our sending domains (pif.today, send.pif.today,
-    news.pif.today, send.news.pif.today) or mail to "Hide My Email" addresses bounces.
+    Apple's private-relay email service lists our sending domains (pif.today, send.pif.today,
+    news.pif.today, send.news.pif.today; confirmed by Fredrik 2026-12-08), or mail to "Hide My
+    Email" addresses would bounce. Keep any new sending domain registered there.
   - **Apple token revocation (5.1.1(v), staging 2026-11-30):** after an Apple sign-in the app
     sends the sheet's authorization code to edge function `apple-token`, which swaps it for a
     refresh token (checked against the account's Apple `sub`) and stores it in `apple_tokens`
@@ -592,8 +596,8 @@ It is not a second product — no native-only features or UI.
   `JZS9N2HAC8`, automatic signing, `manageAppVersionAndBuildNumber` false). Uses the Apple account
   signed in to Xcode; archives and logs stay in `~/pif-archives`, outside the repo. Before building,
   grep `ios/App/App/public/assets` for the production ref and that the staging ref is absent.
-- Known gaps before store review: Android push (Firebase), Google sign-in on iOS (needs the iOS
-  OAuth client id). Sign in with Apple is built and live.
+- Known gaps before store review: Android push (Firebase). Sign in with Apple and Google
+  sign-in on iOS are built and live.
 
 ## Pif and wish flows (audit 2026-11-27, Trello #141)
 
@@ -646,9 +650,11 @@ It is not a second product — no native-only features or UI.
   (`src/stores/termsStore.ts`) brings the screen back before a new post or draft publish, a new
   interest (checked before the wish/pif dialog opens), a comment or a message. Withdrawing interest
   and editing a post stay allowed. Status "unknown" (not loaded / lookup failed) never blocks.
-- **Not yet:** the database-side block (BEFORE INSERT guards like `user_blocks`', plus scheduled
-  drafts). Decided order: web first, then the native build with the screen, then the guard —
-  installed app builds without the screen couldn't accept otherwise.
+- **Enforced by the database** (since 2026-12-08, migration `20261207200000_terms_guard`):
+  `_guard_terms_accepted()` BEFORE INSERT on `items`, `comments`, `messages`, `interests` raises
+  `terms_not_accepted` when the author's profile has no `terms_accepted_at` (any version counts;
+  system messages and rows without an author pass). The app doesn't map that error to the terms
+  screen yet; `ensureTermsAccepted()` normally stops it first.
 
 ## Blocking and reports (Apple 1.2; staging 2026-11-20)
 
