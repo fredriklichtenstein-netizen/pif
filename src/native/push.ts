@@ -114,6 +114,18 @@ export function installNativePush(): void {
 }
 
 /**
+ * Call once the profile exists. A brand-new account signs in (and registers
+ * the phone) before "Skapa profil" has created its profile row, so that first
+ * register_push_device() fails on the profile foreign key and, without this,
+ * the account got no pushes until the app was restarted. No-op on the web.
+ */
+export async function savePendingPushToken(): Promise<void> {
+  if (!pushSupported()) return;
+  const token = storedToken();
+  if (token) await saveToken(token);
+}
+
+/**
  * Call before signing out: detaches this phone from the account so the next
  * person to use it doesn't get the previous account's pushes. Never throws.
  */
