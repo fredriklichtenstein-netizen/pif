@@ -5,6 +5,7 @@ import { fetchMyProfile } from "@/services/profile/myProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthStore } from "@/hooks/auth/authStore";
 import { TERMS_VERSION } from "@/lib/terms";
+import { savePendingPushToken } from "@/native/push";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
@@ -113,6 +114,8 @@ export default function CreateProfile() {
         // never render any wizard step — sync the store and redirect.
         if (profile?.onboarding_completed === true) {
           useAuthStore.getState().setProfileCompleted(true);
+      // The phone registered for push at sign-in, before the profile existed.
+      void savePendingPushToken();
           navigate("/", { replace: true });
           return;
         }

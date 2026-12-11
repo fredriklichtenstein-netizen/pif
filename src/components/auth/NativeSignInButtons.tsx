@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IS_STAGING } from "@/integrations/supabase/client";
@@ -28,7 +29,12 @@ export function NativeSignInButtons({ lastUsed = null }: { lastUsed?: SignInMeth
     try {
       await signInNatively(provider);
     } catch (err) {
-      if (!(err instanceof NativeSignInCancelled)) {
+      if (err instanceof NativeSignInCancelled) {
+        // Android reports "cancelled" also when the sheet sent the person off
+        // to add a Google account to the phone and back, so the sign-in
+        // silently did nothing. Say so; a real cancel just sees a hint.
+        if (Capacitor.getPlatform() === "android") setError(t("auth.native_signin_cancelled"));
+      } else {
         console.error(`[NativeSignIn] ${provider} failed:`, err);
         let message = t(provider === "apple" ? "auth.apple_failed" : "auth.google_failed");
         // Staging only: show the underlying error so a failed sign-in can be
