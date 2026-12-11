@@ -66,6 +66,13 @@ function SwedishTerms() {
           Vi går igenom anmälningar inom 24 timmar. Innehåll som bryter mot villkoren tar vi bort, och
           vid allvarliga eller upprepade fall stänger vi av eller raderar kontot.
         </li>
+        <li>
+          Om sexuella övergrepp på och exploatering av barn: se{" "}
+          <Link to="/barnsakerhet" className={link}>
+            Barnsäkerhet i PIF
+          </Link>
+          .
+        </li>
       </ul>
 
       <h2 className={h2}>5. Ditt innehåll</h2>
@@ -184,6 +191,13 @@ function EnglishTerms() {
         <li>
           We review reports within 24 hours. We remove content that breaks these terms, and in serious
           or repeated cases we suspend or delete the account.
+        </li>
+        <li>
+          On child sexual abuse and exploitation: see{" "}
+          <Link to="/barnsakerhet" className={link}>
+            Child safety in PIF
+          </Link>
+          .
         </li>
       </ul>
 
