@@ -1,100 +1,85 @@
-# PIF – Google Play-uppgifter (utkast 2026-12-11)
+# PIF – Google Play-uppgifter
 
-Utkast att godkänna. Texterna är anpassade från de godkända App Store-texterna (`appstore/metadata.md` på `main`), och svaren bygger på samma genomgång av vad appen lagrar. Play Console → PIF Pay it Forward (`community.pif.pif`).
+Samma upplägg som `appstore/metadata.md`. Beskrivningen är den godkända från 2026-11-26 (se källan överst i appstore/metadata.md); Play har ingen reklamtext, så den korta beskrivningen är ny. Grafik: `playstore/grafik/` och skärmdumpar i `playstore/skarmdumpar/<version>/<enhet>/`.
+Kontrollera texterna med `python3 scripts/kolla-appstore.py 2.0.0 --play`.
 
-## Status
-- Identitetskontrollen är godkänd (2026-12-11).
-- Barnsäkerhet: https://pif.today/barnsakerhet. Hälsa: "inga hälsofunktioner".
-- Ny uppladdningsnyckel skickad via "Request reset" (2026-12-11), väntar på Google.
+## Status (2026-12-11)
+- **Identitetskontrollen är godkänd** (2026-12-11). Kontot är inte längre begränsat.
+- **Ny uppladdningsnyckel** skapad på Macen (`~/pif-keys/pif-upload.jks`, alias `upload`, SHA-1 `DD:7E:50:E0:0F:CC:F8:40:D0:FD:6A:78:F1:CD:CF:95:E1:04:F6:73`) och skickad via "Request reset". Väntar på Google (1–2 dagar). Keystore och lösenord hålls utanför repot och säkerhetskopieras.
+- **Deklarationer som stoppade granskning:** Hälsa → "inga hälsofunktioner". Barnsäkerhet → https://pif.today/barnsakerhet, anmälan i appen ("Anmäl" på inlägg, kommentarer, meddelanden, profiler), vi tar bort innehållet, stänger av kontot och anmäler till Polisen, kontakt hej@pif.community.
+- **Push på Android** kräver Firebase (`google-services.json`) – annars inga notiser. Inte ett krav för första interna testet.
+- Organisationskonto: inget krav på sluten test med 12 testare i 14 dagar. Intern testning → produktion.
 
-## Huvudsaklig butiksinformation (Grow → Store presence → Main store listing)
-
-Standardspråk: **svenska (sv-SE)**. Lägg till engelska (en-GB) som översättning.
-
-- **Appens namn (30):** PIF – Ge och ta emot
-  (Play har ingen underrubrik, så den får stå i namnet. Vill ni ha det kort: "PIF".)
-- **Kort beskrivning (80):** Ge bort det du inte behöver och önska det du saknar – gratis i ditt närområde.
-  (78 tecken)
-- **Fullständig beskrivning (4000):** samma som App Store-beskrivningen, ordagrant (avsnittet "Beskrivning" i `appstore/metadata.md`). Play tillåter inte emoji eller versaler för att locka uppmärksamhet i överdrift, men våra rubriker i versaler (GE BORT EN PIFF osv.) är vanliga och godtas.
-- **Appikon (512×512 PNG):** genereras från `brand/` när vi gör grafiken.
-- **Feature graphic (1024×500):** gör vi tillsammans med skärmdumparna när gränssnittet är klart.
-- **Skärmdumpar, telefon:** minst 2, högst 8, 9:16, minst 1080 px på kortsidan. Tas när gränssnittet är klart (som för App Store).
-- **Skärmdumpar, surfplatta 7" och 10":** valfria, men krävs för att synas som "designad för surfplattor".
-
-### English (en-GB)
-- **App name:** PIF – Give and receive
-- **Short description (80):** Give away what you don't need and wish for what you're missing – free, nearby.
-  (78 characters)
-- **Full description:** the English App Store description, word for word.
-
-## App-kategori och kontakt (Store settings)
-- **Apptyp:** App · **Kategori:** Shopping (samma som App Store). Alternativ: Livsstil.
-- **Taggar:** välj upp till 5 som passar, t.ex. "Begagnat", "Lokalt", "Gratis".
-- **E-post:** hej@pif.community · **Webbplats:** https://pif.today · **Telefon:** lämna tomt.
+## App-information
+- **Paketnamn:** community.pif.pif (samma som gamla "PIF Pay it Forward", v1.2.1, versionCode 37)
+- **Version:** versionName **2.0.0**, versionCode **38** (`android/app/build.gradle`). versionCode får bara gå uppåt.
+- **App-namn (30):** PIF
+- **Kategori:** Shopping
+- **Taggar:** Shopping, Socialt, Livsstil
+- **Kontakt:** hej@pif.community · webbplats https://pif.today
 - **Integritetspolicy:** https://pif.today/privacy
+- **App Links:** `public/.well-known/assetlinks.json` har Play-signeringsnyckelns SHA-256 – ändras signeringen måste filen ändras.
 
-## App-innehåll (Policy → App content)
+## Pris och tillgänglighet
+- **Pris:** Gratis · **Länder:** Sverige · **Annonser:** Nej, appen innehåller inga annonser
 
-| Deklaration | Svar |
-|---|---|
-| Integritetspolicy | https://pif.today/privacy |
-| Annonser | **Nej**, appen innehåller inga annonser |
-| Appåtkomst | **Alla eller vissa funktioner är begränsade** → lägg till demokontot (e-post + lösenord fyller du i själv). Instruktion: "Sign in with email. Swedish UI; English available under Profil → Inställningar." |
-| Innehållsklassning (IARC) | Se nedan |
-| Målgrupp | **16–17 och 18+**. Inte under 16. Appen riktar sig inte till barn. |
-| Nyhetsapp | Nej |
-| Covid-19 | Nej |
-| Datasäkerhet | Se nedan |
-| Myndighetsapp | Nej |
-| Finansiella funktioner | Inga |
-| Hälsa | Inga hälsofunktioner |
-| Barnsäkerhet | https://pif.today/barnsakerhet, anmälan i appen, kontakt hej@pif.community |
-| Radera konto | https://pif.today/radera-konto (se nedan) |
+## Innehållsklassning (IARC-enkäten)
+- Kategori: "Sociala nätverk / kommunikation" eller "Alla andra apptyper" – välj den som frågar om användarinteraktion
+- Användare kan kommunicera med varandra: **Ja** · Delar plats med andra användare: **Ja, ungefärlig** · Användargenererat innehåll: **Ja**, med anmälan och blockering
+- **Målgrupp:** 18+ (Play har inget 16+; 16–17 drar in familjeregler). Villkoren säger 16 år – välj 18+ i Play för att slippa Families-kraven.
 
-### Innehållsklassning (IARC-enkäten)
-- Kategori: **Social eller kommunikation** (eller "Alla andra apptyper" om Social inte passar).
-- Våld, sex, svordomar, droger, spel om pengar: **nej** (inget sådant innehåll från oss; användarinnehåll modereras).
-- **Interagerar användare med varandra?** Ja (chatt, kommentarer).
-- **Delar appen användarens plats med andra?** Ja, ungefärligt: andra ser område och en förskjuten punkt, inte adressen. Svara ja.
-- **Kan användare köpa digitala varor?** Nej.
-- Väntat resultat: ungefär PEGI 12 / Teen, med "Användare interagerar" och "Delar plats".
+## Datasäkerhet (Data safety)
+Samma data som App Store-integriteten:
+- **Personlig info:** namn, e-postadress – samlas in, delas inte, krävs, appfunktionalitet / konto, e-post även marknadsföring (nyhetsbrev, går att avsluta)
+- **Plats:** exakt plats – samlas in, delas inte, valfri, appfunktionalitet
+- **Foton:** samlas in, delas inte, valfri, appfunktionalitet
+- **Meddelanden:** andra meddelanden i appen – samlas in, delas inte, appfunktionalitet
+- **App-aktivitet:** annat användargenererat innehåll (inlägg, kommentarer) – appfunktionalitet; appinteraktioner – analys (nyhetsbrevskampanjer, sammanlagt)
+- **Enhets- eller andra ID:n:** push-token – appfunktionalitet
+- Data krypteras under överföring: **Ja** · Användaren kan begära radering: **Ja** (Profil → Inställningar → Farozon → Radera mitt konto, eller hej@pif.community)
+- **Webbadress för kontoradering:** https://pif.today/radera-konto (sv + en; i appen, på webben eller via e-post inom 30 dagar, och vad som raderas/anonymiseras).
+- **Delning med tredje part:** ingen. Tjänsteleverantörer som behandlar data åt oss (Supabase, Resend, Cloudflare, Mapbox) räknas inte som delning.
+- **Appåtkomst:** inloggning krävs – lägg in demokontot (e-post och lösenord fyller du i själv i Play Console).
 
-### Datasäkerhet (Data safety)
+## Grafik som behövs
+- **Ikon:** 512×512 PNG (32-bitars). Gör den från riktig 1024-pixlarsikon – `assets/icon-only.png` är bara den uppskalade webbikonen.
+- **Funktionsgrafik:** 1024×500 PNG/JPG – krävs. Saknas än.
+- **Skärmdumpar telefon:** 2–8 st, kortsida minst 320 px, och långsidan högst **dubbla** kortsidan. iPhone-bilderna (1320×2868, 2,17:1) är för långsmala, och det är de flesta moderna Android-skärmar också (Pixel 8: 1080×2400). Ta dem i en emulator med 1080×1920 (16:9), eller lägg bilderna på en bakgrund i 9:16.
+- **Skärmdumpar 7"/10"-surfplatta:** valfria, men krävs för att synas som surfplatte-app.
 
-Grundfrågor:
-- **Samlar appen in eller delar någon av de obligatoriska datatyperna?** Ja.
-- **Krypteras all data under överföring?** Ja (HTTPS).
-- **Kan användare begära att deras data raderas?** Ja, i appen (Profil → Inställningar → Farozon → Radera mitt konto) och via webbsidan nedan.
-- **Delning med tredje part:** **ingen**. Google räknar inte tjänsteleverantörer som behandlar data åt oss (Supabase, Resend, Cloudflare, Mapbox) som delning.
+## Version 2.0.0
 
-Insamlat, alla kopplade till användaren, inget valfritt om inte annat står:
+### Kort beskrivning (80 tecken)
 
-| Googles kategori → typ | Vad det är i PIF | Syfte | Valfritt? |
-|---|---|---|---|
-| Personlig information → **Namn** | Profilnamn (även från Apple/Google) | Appfunktioner; Marknadsföring (nyhetsbrevets hälsning) | Nej |
-| Personlig information → **E-postadress** | Kontots e-post, nyhetsbrevet | Appfunktioner; Kontohantering; Marknadsföring | Nej |
-| Personlig information → **Användar-ID** | Konto-ID | Appfunktioner; Analys; Kontohantering | Nej |
-| Personlig information → **Adress** | Profil- och upphämtningsadress (bara vald mottagare ser den) | Appfunktioner | Ja |
-| Personlig information → **Telefonnummer** | I upphämtningsuppgifter | Appfunktioner | Ja |
-| Plats → **Ungefärlig plats** | Område på profil och inlägg | Appfunktioner | Nej |
-| Plats → **Exakt plats** | Koordinater för adressen; avstånd till inlägg | Appfunktioner | Ja |
-| Meddelanden → **Andra meddelanden i appen** | Chatt | Appfunktioner | Nej |
-| Foton och videor → **Foton** | Inläggsbilder, profilbild | Appfunktioner; Marknadsföring (offentliga inlägg i nyhetsbrev/sociala medier) | Nej |
-| Appaktivitet → **Annat användargenererat innehåll** | Inlägg, kommentarer, betyg, feedback, anmälningar | Appfunktioner; Marknadsföring (titlar på offentliga inlägg) | Nej |
-| Appaktivitet → **Appinteraktioner** | Kampanjattribution efter nyhetsbrevslänk (konto skapat, första inlägg/intresse/sparning) | Analys | Nej |
+Ge bort det du inte behöver och önska det du saknar – gratis och nära dig.
 
-**Inte insamlat:** ekonomisk information, hälsa, kontakter, kalender, filer och dokument, ljud, webbhistorik, sökhistorik, installerade appar, kraschloggar, diagnostik, enhets- eller annonserings-ID.
-- **När Android-push läggs till** (Firebase) tillkommer en push-token. Google kräver normalt inte att den deklareras om den bara används för att leverera notiser, men kontrollera formuläret igen då.
+### Fullständig beskrivning (4000 tecken)
 
-### Radera konto: https://pif.today/radera-konto
-Play kräver en **webbadress** där man kan be om att få kontot raderat utan att installera appen. `/account-settings` kräver inloggning och duger inte ensam.
+PIF står för Pay It Forward – att ge vidare utan att be om något tillbaka. Med PIF ger du bort saker du inte längre behöver till någon i närheten som har nytta av dem, och önskar dig det du själv saknar.
 
-Förslag: en kort offentlig sida, **https://pif.today/radera-konto** (sv + en), som säger:
-1. Så raderar du kontot själv: logga in på pif.today eller i appen → Profil → Inställningar → Farozon → Radera mitt konto.
-2. Eller mejla hej@pif.community från kontots e-postadress, så raderar vi det inom 30 dagar.
-3. Vad som raderas och vad som anonymiseras (samma som integritetspolicyns avsnitt 4: profil, adress och ej slutförda inlägg raderas; slutförda utbyten och meddelanden visas som "Borttagen användare").
+Att piffa gör din granne, din plånbok och planeten glad! Sakerna får ett nytt liv i stället för att samla damm eller hamna på tippen, och du hittar det du behöver utan att köpa nytt.
 
-## Testning och utgivning
-- Organisationskonto: inget krav på sluten test med 12 testare i 14 dagar.
-- Ordning: intern testning (version 2.0.0, versionCode 38) → produktion.
-- Länder: Sverige (som App Store).
+GE BORT EN PIFF
+Fotografera saken, skriv några rader och publicera. Grannar som vill ha den visar intresse, och du väljer själv vem som får den. Ni bestämmer upphämtning i chatten.
+
+ÖNSKA DIG NÅGOT
+Letar du efter en barnvagn, en borrmaskin eller en kruka? Lägg upp en önskan, så kan någon i närheten hjälpa dig.
+
+HITTA NÄRA DIG
+Se piffar och önskningar i flödet eller på kartan, sorterade efter avstånd eller efter när de publicerades.
+
+TRYGGT OCH ENKELT
+• Din exakta adress visas aldrig för andra – bara området och en ungefärlig plats.
+• Upphämtningsadressen delas bara med den du valt att ge till.
+• Chatta direkt i appen och få notiser när någon visar intresse, kommenterar eller skriver till dig.
+• Lämna omdömen efter genomförda utbyten.
+• Blockera och anmäl användare som inte sköter sig.
+
+GRATIS
+PIF är gratis att använda och fritt från reklam.
+
+Ge vidare – det som blir över hos dig kan vara precis det någon annan behöver.
+
+### Nyheter i den här versionen (500 tecken)
+
+En helt ny PIF, byggd från grunden – samma app som på pif.today. Flöde och karta över vad grannarna piffar och önskar, önskningar där flera kan hjälpa till, chatt, utkast och schemalagda inlägg, och blockering och anmälan.
