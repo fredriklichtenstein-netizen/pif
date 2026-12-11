@@ -183,17 +183,21 @@ serve(async (req) => {
     let kind: "post" | "comment" | "message" | "user" = itemIdRaw ? "post" : "user";
     // The reported text as stored, so a moderator still sees it after removal.
     let storedText: string | null = null;
+    // A reported chat photo (Trello #156): the email shows it through a
+    // signed link, the only part of the chat the team sees.
+    let reportedImagePath: string | null = null;
     if (commentIdRaw) {
       kind = "comment";
       try {
         const [{ data: c }, { data: m }] = await Promise.all([
           admin.from("comments").select("content, user_id").eq("id", commentIdRaw).maybeSingle(),
-          admin.from("messages").select("content, sender_id").eq("id", commentIdRaw).maybeSingle(),
+          admin.from("messages").select("content, sender_id, image_path").eq("id", commentIdRaw).maybeSingle(),
         ]);
         const fits = (content?: string | null, author?: string | null) =>
           commentText != null ? (content ?? "").slice(0, 4000) === commentText : !!reportedUserId && author === reportedUserId;
         if (m && fits(m.content, m.sender_id) && !(c && fits(c.content, c.user_id))) kind = "message";
         storedText = kind === "message" ? (m?.content ?? null) : (c?.content ?? null);
+        if (kind === "message" && m?.image_path) reportedImagePath = m.image_path;
       } catch (_) {
         // best-effort: stays "comment"
       }
@@ -297,7 +301,17 @@ serve(async (req) => {
         user: "Visa personens inlägg i appen",
       }[kind];
 
-      const quoted = kind === "comment" || kind === "message" ? commentText : kind === "post" ? postTitle : null;
+      let imageUrl: string | null = null;
+      if (reportedImagePath) {
+        const { data: signed, error: signErr } = await admin.storage
+          .from("chat-images")
+          .createSignedUrl(reportedImagePath, 7 * 24 * 60 * 60);
+        if (signErr) console.warn("chat photo link failed", signErr.message);
+        imageUrl = signed?.signedUrl ?? null;
+      }
+      const quotedRaw = kind === "comment" || kind === "message" ? commentText : kind === "post" ? postTitle : null;
+      // An image-only message's text is just the placeholder.
+      const quoted = imageUrl && quotedRaw === "📷 Bild" ? null : quotedRaw;
       const postLine = itemIdRaw && kind !== "post"
         ? `På inlägget ”${postTitle || itemIdRaw}”${postAuthor ? ` (${postType} av ${postAuthor})` : ""}`
         : kind === "post" && postAuthor
@@ -331,6 +345,7 @@ serve(async (req) => {
 <h1 style="font-size:20px;margin:12px 0 4px">${headline}</h1>
 <p style="margin:0 0 20px;color:#555;font-size:14px">Anledning: <strong style="color:#111">${escape(reasonSv)}</strong></p>
 ${quoted ? `${label("Det anmälda")}<blockquote style="margin:8px 0 6px;padding:12px 14px;background:#f8f8f8;border-left:3px solid #00CC99;border-radius:4px;font-size:15px">${escapeMultiline(quoted)}</blockquote>` : ""}
+${imageUrl ? `${label("Bilden i meddelandet")}<p style="margin:8px 0 6px"><a href="${escape(imageUrl)}"><img src="${escape(imageUrl)}" alt="Anmäld bild" width="240" style="max-width:100%;border-radius:6px;border:1px solid #eee"></a></p><p style="margin:0 0 14px;font-size:12px;color:#888">Länken till bilden gäller i 7 dagar. Den syns också på sidan Moderering.</p>` : ""}
 ${postLine ? `<p style="margin:0 0 20px;font-size:13px;color:#555">${escape(postLine)}</p>` : quoted ? `<div style="height:14px"></div>` : ""}
 ${description ? `${label("Anmälarens beskrivning")}<p style="margin:8px 0 20px;font-size:14px">${escapeMultiline(description)}</p>` : ""}
 <table cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse;margin-bottom:20px">
@@ -358,6 +373,7 @@ ${personRow("Inskickad", escape(stockholmTime(now)), "")}
         `Anledning: ${reasonSv}`,
         "",
         ...(quoted ? ["Det anmälda:", quoted, ""] : []),
+        ...(imageUrl ? ["Bilden i meddelandet (länken gäller i 7 dagar):", imageUrl, ""] : []),
         ...(postLine ? [postLine, ""] : []),
         ...(description ? ["Anmälarens beskrivning:", description, ""] : []),
         ...(reportedUserId

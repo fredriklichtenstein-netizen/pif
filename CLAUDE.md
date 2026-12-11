@@ -264,6 +264,17 @@ newest first: 1) a message received from the other person (own messages don't co
 comment, 3) anything else (system messages, other notifications). Past threads by `completed_at`,
 else `archived_at`, else when the chat closed.
 
+**Chat photos** (Trello #156, staging 2026-12-11, migration `20261211220000_chat_images`): one photo
+per message in the **private** bucket `chat-images` at `<conversation>/<sender>/<file>`,
+`messages.image_path` points at it. Storage policies (`_chat_image_can_*`) let only the chat's
+participants read it, only while the message isn't deleted, and a moderator only a reported
+message's photo; the app shows signed URLs (`src/lib/chatImages.ts`). Every photo is re-encoded
+through a canvas (`compressImage(..., { force: true })`), which strips EXIF/GPS — never upload
+the original. An image-only message has `content` '📷 Bild' (older builds, push, digests show it;
+the app hides it). Deleting a message or hiding it on Moderering also removes the file;
+`delete-account` removes a user's photos via `_chat_image_paths_of_user()`. The report email
+shows a reported photo through a 7-day signed link.
+
 Feedback screenshots: html2canvas copies a WebGL canvas (Mapbox) as blank unless it was created
 with `preserveDrawingBuffer: true` — all three maps set it; keep it on any new map.
 

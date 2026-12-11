@@ -6,12 +6,17 @@ export interface CompressOptions {
   maxDimension?: number; // longest side in pixels
   quality?: number; // 0..1
   mimeType?: string; // output mime
+  /** Always return the re-encoded image (never the original file) and throw
+   *  when that fails. Re-encoding through a canvas drops all metadata,
+   *  including EXIF GPS position — chat photos rely on this. */
+  force?: boolean;
 }
 
 const DEFAULTS: Required<CompressOptions> = {
   maxDimension: 1600,
   quality: 0.82,
   mimeType: 'image/webp',
+  force: false,
 };
 
 const loadImage = (src: string): Promise<HTMLImageElement> =>
@@ -35,11 +40,11 @@ export async function compressImage(
   options: CompressOptions = {}
 ): Promise<File> {
   // Skip non-images and animated GIFs (resizing breaks animation)
-  if (!file.type.startsWith('image/') || file.type === 'image/gif') {
+  const opts = { ...DEFAULTS, ...options };
+
+  if (!opts.force && (!file.type.startsWith('image/') || file.type === 'image/gif')) {
     return file;
   }
-
-  const opts = { ...DEFAULTS, ...options };
 
   try {
     const dataUrl = await fileToDataUrl(file);
@@ -55,27 +60,37 @@ export async function compressImage(
     canvas.width = targetW;
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
+    if (!ctx) {
+      if (opts.force) throw new Error('canvas_unavailable');
+      return file;
+    }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
     const blob: Blob | null = await new Promise((resolve) =>
       canvas.toBlob(resolve, opts.mimeType, opts.quality)
     );
 
-    if (!blob) return file;
-
-    // If the "compressed" output is larger than the original, keep the original
-    if (blob.size >= file.size && scale === 1) {
+    if (!blob) {
+      if (opts.force) throw new Error('encode_failed');
       return file;
     }
 
-    const ext = opts.mimeType === 'image/webp' ? 'webp' : opts.mimeType.split('/')[1] || 'jpg';
+    // If the "compressed" output is larger than the original, keep the original
+    if (!opts.force && blob.size >= file.size && scale === 1) {
+      return file;
+    }
+
+    // Older Safari can't encode WEBP and quietly returns PNG: in force mode
+    // label the file by what the browser actually produced.
+    const outType = opts.force && blob.type ? blob.type : opts.mimeType;
+    const ext = outType === 'image/webp' ? 'webp' : outType.split('/')[1] || 'jpg';
     const baseName = file.name.replace(/\.[^.]+$/, '');
     return new File([blob], `${baseName}.${ext}`, {
-      type: opts.mimeType,
+      type: outType,
       lastModified: Date.now(),
     });
   } catch (err) {
+    if (opts.force) throw err;
     console.warn('Image compression failed, using original file:', err);
     return file;
   }

@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ensureTermsAccepted } from "@/stores/termsStore";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -8,6 +8,12 @@ import type { Message } from "@/types/messaging";
 import { DEMO_MODE } from "@/config/demoMode";
 import { MOCK_MESSAGES } from "@/data/mockConversations";
 import { DEMO_USER } from "@/data/mockUser";
+import {
+  CHAT_IMAGE_ONLY_TEXT,
+  prepareChatImage,
+  removeChatImage,
+  uploadChatImage,
+} from "@/lib/chatImages";
 
 /**
  * Messages of one chat. `linkedIds`: other chats shown in the same timeline
@@ -17,6 +23,8 @@ import { DEMO_USER } from "@/data/mockUser";
 export function useMessages(conversationId: string, linkedIds: string[] = []) {
   const linkedKey = linkedIds.join(",");
   const [messages, setMessages] = useState<Message[]>([]);
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const { toast } = useToast();
@@ -123,8 +131,10 @@ export function useMessages(conversationId: string, linkedIds: string[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, linkedKey, toast]);
 
-  const sendMessage = async (content: string) => {
-    if (!conversationId || !content.trim()) {
+  /** Send text, a photo, or both. A photo is re-encoded (metadata stripped)
+   *  and uploaded first; the message then points at it. */
+  const sendMessage = async (content: string, image?: File | null) => {
+    if (!conversationId || (!content.trim() && !image)) {
       return;
     }
     if (!DEMO_MODE && !ensureTermsAccepted()) return;
@@ -151,26 +161,49 @@ export function useMessages(conversationId: string, linkedIds: string[] = []) {
         throw new Error("You must be signed in to send messages");
       }
 
+      let imagePath: string | null = null;
+      if (image) {
+        try {
+          const prepared = await prepareChatImage(image);
+          imagePath = await uploadChatImage(conversationId, userId, prepared);
+        } catch (err) {
+          console.error('Error uploading chat photo:', err);
+          toast({
+            variant: "destructive",
+            title: t('messages.photo_failed'),
+            description: (err as Error).message,
+          });
+          throw Object.assign(err as object, { __toasted: true });
+        }
+      }
+
       const { data, error } = await supabase
         .from('messages')
         .insert({
           conversation_id: conversationId,
           sender_id: userId,
-          content: content.trim()
-        })
+          content: content.trim() || CHAT_IMAGE_ONLY_TEXT,
+          ...(imagePath ? { image_path: imagePath } : {}),
+        } as any)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        // Don't leave an orphaned file behind.
+        if (imagePath) await removeChatImage(imagePath);
+        throw error;
+      }
 
       return data;
     } catch (err) {
       console.error('Error sending message:', err);
-      toast({
-        variant: "destructive",
-        title: t('interactions.message_send_failed'),
-        description: (err as Error).message,
-      });
+      if (!(err as any)?.__toasted) {
+        toast({
+          variant: "destructive",
+          title: t('interactions.message_send_failed'),
+          description: (err as Error).message,
+        });
+      }
       throw err;
     }
   };
@@ -199,6 +232,10 @@ export function useMessages(conversationId: string, linkedIds: string[] = []) {
         p_message_id: Number(messageId),
       });
       if (rpcError) throw rpcError;
+      // The photo is unreadable from now on (the database only serves photos
+      // of live messages); remove the file too.
+      const imagePath = messagesRef.current.find(m => m.id === messageId)?.image_path;
+      if (imagePath) await removeChatImage(imagePath);
     } catch (err) {
       console.error('Error deleting message:', err);
       toast({

@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useRef } from "react";
+import { chatMessagePreview } from "@/lib/chatImages";
 import { isSafeMode } from "@/utils/safeMode";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -124,7 +125,7 @@ export function useConversations() {
         // variant. NULL target_user_id = broadcast/normal message.
         const { data: recentMessages } = await supabase
           .from('messages')
-          .select('conversation_id, content, created_at, sender_id, deleted_at, is_system_message, target_user_id')
+          .select('conversation_id, content, created_at, sender_id, deleted_at, is_system_message, target_user_id, image_path')
           .in('conversation_id', conversationIds)
           .order('created_at', { ascending: false });
         const currentUserId = user?.id ?? null;
@@ -143,8 +144,8 @@ export function useConversations() {
           }
           if (lastByConv.has(cid)) continue;
           if (m.target_user_id && m.target_user_id !== currentUserId) continue;
-          if (typeof m.content === 'string' && m.content.trim()) {
-            lastByConv.set(cid, m.content);
+          if (!m.deleted_at && (m.image_path || (typeof m.content === 'string' && m.content.trim()))) {
+            lastByConv.set(cid, chatMessagePreview(m.content, m.image_path));
           }
         }
 
@@ -223,9 +224,9 @@ export function useConversations() {
           const m = payload.new as any;
           const visibleToMe =
             !m?.target_user_id || m.target_user_id === user?.id;
-          if (visibleToMe && m && typeof m.content === 'string' && m.content.trim()) {
+          if (visibleToMe && m && (m.image_path || (typeof m.content === 'string' && m.content.trim()))) {
             const cid = String(m.conversation_id);
-            const content = m.content as string;
+            const content = chatMessagePreview(m.content, m.image_path);
             const createdAt = m.created_at as string;
             setConversations((current) =>
               current.map((c) =>

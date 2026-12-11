@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { ChatImage } from "./ChatImage";
+import { CHAT_IMAGE_ONLY_TEXT } from "@/lib/chatImages";
 import { formatDistanceToNow } from "date-fns";
 import { sv, enUS } from "date-fns/locale";
 import { useTranslation } from "react-i18next";
@@ -102,6 +104,9 @@ export function MessageItem({
   const openPickerOnMenuClose = useRef(false);
 
   const isDeleted = !!message.deleted_at;
+  const hasImage = !isDeleted && !!message.image_path;
+  // An image-only message carries a placeholder text for older app builds.
+  const showText = isDeleted || !hasImage || message.content.trim() !== CHAT_IMAGE_ONLY_TEXT;
   const canReact = !!onReact && !isOwnMessage && !isDeleted;
   const myReaction = reactions.find((r) => r.user_id === currentUserId)?.emoji ?? null;
   const cancelPress = () => {
@@ -153,13 +158,20 @@ export function MessageItem({
           : "bg-gray-100 text-gray-800 rounded-bl-none"
       } ${isDeleted ? "italic opacity-70" : ""}`}
     >
-      <p className="whitespace-pre-wrap break-words">
-        {isDeleted
-          ? t("messages.message_deleted_placeholder", {
-              defaultValue: "Meddelandet har tagits bort",
-            })
-          : linkChat(message.content)}
-      </p>
+      {hasImage && (
+        <div className={showText ? "mb-2" : ""}>
+          <ChatImage path={message.image_path!} />
+        </div>
+      )}
+      {showText && (
+        <p className="whitespace-pre-wrap break-words">
+          {isDeleted
+            ? t("messages.message_deleted_placeholder", {
+                defaultValue: "Meddelandet har tagits bort",
+              })
+            : linkChat(message.content)}
+        </p>
+      )}
       <div
         className={`text-xs mt-1 ${
           isOwnMessage ? "text-primary-foreground/70" : "text-gray-500"

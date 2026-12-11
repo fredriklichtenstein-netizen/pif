@@ -182,6 +182,27 @@ serve(async (req) => {
       );
     }
 
+    // Chat photos (Trello #156) sit at <conversation>/<user>/<file>, so they
+    // can't be listed by one prefix: the database lists them for us.
+    try {
+      const { data: chatPaths, error: listErr } = await admin.rpc("_chat_image_paths_of_user", { p_user: userId });
+      if (listErr) throw listErr;
+      const paths = ((chatPaths ?? []) as unknown[]).map((p) => String(p));
+      let removed = 0;
+      for (let i = 0; i < paths.length; i += 100) {
+        const batch = paths.slice(i, i + 100);
+        const { error: rmErr } = await admin.storage.from("chat-images").remove(batch);
+        if (rmErr) {
+          warnings.push({ step: "chat_images_remove", error: rmErr.message });
+        } else {
+          removed += batch.length;
+        }
+      }
+      storageCounts["chat-images"] = removed;
+    } catch (e) {
+      warnings.push({ step: "chat_images_list", error: (e as Error).message });
+    }
+
     // Sign in with Apple: read the stored refresh token now (the row goes
     // with the account) and revoke it once the account is gone, as App Store
     // guideline 5.1.1(v) requires. Never blocks the deletion: a failure is
