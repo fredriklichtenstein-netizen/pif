@@ -495,8 +495,14 @@ It is not a second product — no native-only features or UI.
   edge function `send-push` (vault `push_function_url` + `x-internal-secret`). `send-push` talks to
   APNs with a .p8 key (secrets `APNS_KEY_P8`, `APNS_KEY_ID`); without them it returns
   `{skipped}`. Xcode builds get sandbox tokens, TestFlight/App Store production ones — it retries
-  the other APNs host on `BadDeviceToken` and deletes dead tokens. Android needs Firebase first:
-  never call `PushNotifications.register()` on Android without `google-services.json` (crash).
+  the other APNs host on `BadDeviceToken` and deletes dead tokens. **Android (staging 2026-12-11):**
+  Firebase Cloud Messaging in Firebase project "PIF App" (`pif-app-490223`, the same Google Cloud
+  project as Google sign-in), Android app `community.pif.pif` with the Play signing and upload key
+  SHA-1s; `android/app/google-services.json` is committed. `send-push` sends via FCM HTTP v1 with
+  secret `FCM_SERVICE_ACCOUNT` (the service-account JSON); without it Android rows are skipped.
+  Never call `PushNotifications.register()` on Android without `google-services.json` (crash). The
+  old Google Cloud/Firebase project "PIF Community" (Blaze plan, 2022–23 app) is not used; its
+  Android OAuth client was deleted 2026-12-11 so the Play key's SHA-1 could move to PIF App.
   The APNs key is "PIF APNs 2026" (Sandbox & Production, team scoped), same `.p8` on both projects;
   the 2023 key `SK7WG8KVQ6` had no surviving file and was revoked. Pushes show as a banner even
   with the app open (`presentationOptions`). Turning off iOS's own "Tillåt notiser" makes iOS hold
@@ -596,8 +602,8 @@ It is not a second product — no native-only features or UI.
   `JZS9N2HAC8`, automatic signing, `manageAppVersionAndBuildNumber` false). Uses the Apple account
   signed in to Xcode; archives and logs stay in `~/pif-archives`, outside the repo. Before building,
   grep `ios/App/App/public/assets` for the production ref and that the staging ref is absent.
-- Known gaps before store review: Android push (Firebase). Sign in with Apple and Google
-  sign-in on iOS are built and live.
+- Known gaps before store review: Android push needs `FCM_SERVICE_ACCOUNT` on both projects and a
+  device test. Sign in with Apple and Google sign-in on iOS are built and live.
 
 ## Pif and wish flows (audit 2026-11-27, Trello #141)
 

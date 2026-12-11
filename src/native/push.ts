@@ -3,12 +3,13 @@ import { App } from "@capacitor/app";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { supabase } from "@/integrations/supabase/client";
 
-// Native push notifications (Trello G3.5). iOS only for now: Android needs
-// Firebase (google-services.json) first, and PushNotifications.register()
-// crashes an Android app that lacks it.
+// Native push notifications (Trello G3.5). iOS goes through APNs, Android
+// through Firebase Cloud Messaging: android/app/google-services.json (Firebase
+// project "PIF App", pif-app-490223) must be in the build, because
+// PushNotifications.register() crashes an Android app that lacks it.
 //
 // Flow: once someone is signed in, ask for permission (iOS shows its sheet the
-// first time only), register with APNs, and store the token against the
+// first time only; Android 13+ asks too), register with APNs / FCM, and store the token against the
 // account with register_push_device(). The database decides what to send
 // (triggers on notifications and messages, see the push_notifications
 // migration) and honours the push_* switches in Settings. Tapping a push
@@ -16,7 +17,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 const TOKEN_KEY = "pif.pushToken";
 
-const pushSupported = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+const pushPlatform = (): "ios" | "android" | null => {
+  if (!Capacitor.isNativePlatform()) return null;
+  const p = Capacitor.getPlatform();
+  return p === "ios" || p === "android" ? p : null;
+};
+
+const pushSupported = () => pushPlatform() !== null;
 
 function storedToken(): string | null {
   try {
@@ -59,7 +66,7 @@ async function saveToken(token: string): Promise<void> {
   }
   const { error } = await supabase.rpc("register_push_device" as never, {
     p_token: token,
-    p_platform: "ios",
+    p_platform: pushPlatform(),
     p_app_version: version,
   } as never);
   if (error) console.warn("register_push_device failed:", error.message);
@@ -92,7 +99,7 @@ export function installNativePush(): void {
     void saveToken(value);
   }).catch(() => {});
   PushNotifications.addListener("registrationError", (err) => {
-    console.warn("APNs registration error:", err?.error);
+    console.warn("Push registration error:", err?.error);
   }).catch(() => {});
   PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
     const path = pushTargetPath(notification?.data);
