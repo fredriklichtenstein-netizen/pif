@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { MoreVertical, Flag, Trash2, SmilePlus } from "lucide-react";
 import type { Message, Profile } from "@/types/messaging";
 import { UserAvatar } from "./UserAvatar";
-import { splitPhoneNumbers } from "@/lib/phoneLinks";
+import { Link } from "react-router-dom";
+import { splitChatText } from "@/lib/chatLinks";
+import { inAppPathFor } from "@/native/deepLinks";
 import { useProfileSheetStore } from "@/stores/profileSheetStore";
 import {
   DropdownMenu,
@@ -47,17 +49,33 @@ interface MessageItemProps {
 
 const LONG_PRESS_MS = 450;
 
-/** Chat text with phone numbers as tel: links (messages and the pickup-details system message). */
-function linkPhones(text: string | null | undefined) {
-  return splitPhoneNumbers(text ?? "").map((seg, i) =>
-    seg.type === "phone" ? (
-      <a key={i} href={seg.href} className="underline underline-offset-2">
+/**
+ * Chat text with tappable links (messages and the pickup-details system message):
+ * phone numbers as tel: links (Trello #138) and web links (#155). Links to PIF's
+ * own sites open inside the app; others open in a new tab / the system browser.
+ */
+function linkChat(text: string | null | undefined) {
+  const cls = "underline underline-offset-2 break-all";
+  return splitChatText(text ?? "").map((seg, i) => {
+    if (seg.type === "text") return seg.text;
+    if (seg.type === "phone") {
+      return (
+        <a key={i} href={seg.href} className="underline underline-offset-2">
+          {seg.text}
+        </a>
+      );
+    }
+    const inApp = inAppPathFor(seg.href);
+    return inApp ? (
+      <Link key={i} to={inApp} className={cls}>
+        {seg.text}
+      </Link>
+    ) : (
+      <a key={i} href={seg.href} target="_blank" rel="noopener noreferrer nofollow" className={cls}>
         {seg.text}
       </a>
-    ) : (
-      seg.text
-    ),
-  );
+    );
+  });
 }
 
 export function MessageItem({
@@ -118,7 +136,7 @@ export function MessageItem({
             <div className="text-xs font-semibold text-foreground mb-1 break-words">{contextLabel}</div>
           )}
           <p className="whitespace-pre-wrap break-words text-sm text-foreground">
-            {linkPhones(message.content)}
+            {linkChat(message.content)}
           </p>
         </div>
       </div>
@@ -140,7 +158,7 @@ export function MessageItem({
           ? t("messages.message_deleted_placeholder", {
               defaultValue: "Meddelandet har tagits bort",
             })
-          : linkPhones(message.content)}
+          : linkChat(message.content)}
       </p>
       <div
         className={`text-xs mt-1 ${
