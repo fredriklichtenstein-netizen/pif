@@ -14,6 +14,10 @@ export function FeedEmptyState({ viewMode, selectedCategories, clearFilters }: F
   const navigate = useNavigate();
 
   const getEmptyStateMessage = () => {
+    // A "Mitt" list (Trello #154).
+    if (viewMode.startsWith("mine_")) {
+      return t(`filters.empty_${viewMode.slice(5)}`);
+    }
     if (selectedCategories.length > 0) {
       return t('feed.empty_state');
     }

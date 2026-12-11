@@ -8,7 +8,10 @@ import { FeedItemList } from './FeedItemList';
 import { FeedErrorState } from './FeedErrorState';
 import { FeedEmptyState } from './FeedEmptyState';
 import { DemoModeBanner } from './DemoModeBanner';
-import { DEFAULT_DISTANCE, FeedFiltersPanel, type PostScope } from './FeedFiltersPanel';
+import { PostFiltersSheet, type FilterSection } from '@/components/filters/PostFiltersSheet';
+import { QuickFilterRow } from '@/components/filters/QuickFilterRow';
+import { FEED_MY_LISTS, MyListChips, type MyListChoice } from '@/components/filters/MyListChips';
+import { useMyPostsWithInterestIds } from '@/hooks/useMyPostsWithInterestIds';
 import { FeedActiveFilterChips, type ActiveFilterChip } from './FeedActiveFilterChips';
 import { FeedSearchField } from './FeedSearchField';
 import { FeedUserResults } from './FeedUserResults';
@@ -358,21 +361,25 @@ function OptimizedFeedBody({
   const selectedCategories = useFeedFiltersStore((s) => s.categories);
   const selectedConditions = useFeedFiltersStore((s) => s.conditions);
   const selectedItemTypes = useFeedFiltersStore((s) => s.itemTypes);
-  const onlyInterested = useFeedFiltersStore((s) => s.onlyInterested);
-  const onlyOwnPosts = useFeedFiltersStore((s) => s.onlyOwnPosts);
-  const onlySaved = useFeedFiltersStore((s) => s.onlySaved);
-  const onlyCommented = useFeedFiltersStore((s) => s.onlyCommented);
+  const hideOwnPosts = useFeedFiltersStore((s) => s.hideOwnPosts);
+  const storedMyList = useFeedFiltersStore((s) => s.myList);
   const setCategories = useFeedFiltersStore((s) => s.setCategories);
+  const setConditions = useFeedFiltersStore((s) => s.setConditions);
   const setItemTypes = useFeedFiltersStore((s) => s.setItemTypes);
-  const setOnlyInterested = useFeedFiltersStore((s) => s.setOnlyInterested);
-  const setOnlyOwnPosts = useFeedFiltersStore((s) => s.setOnlyOwnPosts);
-  const setOnlySaved = useFeedFiltersStore((s) => s.setOnlySaved);
-  const setOnlyCommented = useFeedFiltersStore((s) => s.setOnlyCommented);
+  const setHideOwnPosts = useFeedFiltersStore((s) => s.setHideOwnPosts);
+  const setMyList = useFeedFiltersStore((s) => s.setMyList);
   const clearAllFilters = useFeedFiltersStore((s) => s.clearAll);
+
+  // "Alla | Mitt" (Trello #154). Your own lists only on your own feed.
+  const canUseMine = isLoggedIn && !viewingOtherUser;
+  const myList = canUseMine ? storedMyList : null;
+  const mineView = canUseMine && (showDrafts || myList !== null);
+  const myListChoice: MyListChoice = showDrafts ? 'drafts' : (myList ?? 'posts');
 
   const { ids: myInterestedIds, isLoaded: interestedIdsLoaded } = useMyInterestedIds();
   const { ids: myLikedIds, isLoaded: likedIdsLoaded } = useMyLikedIds();
   const { ids: myCommentedIds, isLoaded: commentedIdsLoaded } = useMyCommentedIds();
+  const { ids: withInterestIds } = useMyPostsWithInterestIds(myList === 'with_interest');
   const [hydratedInteractionKey, setHydratedInteractionKey] = useState('');
 
   const fullyFilteredPosts = useMemo(() => {
@@ -382,15 +389,17 @@ function OptimizedFeedBody({
         categories: selectedCategories,
         conditions: selectedConditions,
         itemTypes: selectedItemTypes,
-        onlyInterested: viewingOtherUser ? false : onlyInterested,
-        onlyOwnPosts: viewingOtherUser ? false : onlyOwnPosts,
-        onlySaved: viewingOtherUser ? false : onlySaved,
-        onlyCommented: viewingOtherUser ? false : onlyCommented,
+        hideOwnPosts: canUseMine && hideOwnPosts,
+        myList,
         currentUserId: currentUser?.id,
       },
-      myInterestedIds,
-      myLikedIds,
-      myCommentedIds,
+      {
+        interested: myInterestedIds,
+        saved: myLikedIds,
+        commented: myCommentedIds,
+        // Nothing until loaded, rather than every own post for a moment.
+        withInterest: withInterestIds ?? new Set<string>(),
+      },
     );
     // Defense-in-depth: enforce the archive boundary at the render layer so
     // no stale cache, prefetch, or realtime race can leak the wrong bucket
@@ -408,14 +417,14 @@ function OptimizedFeedBody({
     selectedCategories,
     selectedConditions,
     selectedItemTypes,
-    onlyInterested,
-    onlyOwnPosts,
-    onlySaved,
-    onlyCommented,
+    hideOwnPosts,
+    myList,
+    canUseMine,
     currentUser?.id,
     myInterestedIds,
     myLikedIds,
     myCommentedIds,
+    withInterestIds,
     filteredUserId,
     viewingOtherUser,
     includeInactive,
@@ -476,39 +485,41 @@ function OptimizedFeedBody({
     setSelectedDistance(null);
   }, [clearAllFilters, setSelectedDistance]);
 
-  // "Inlägg" in Filtrera: one choice over the own-posts / interested
-  // filters (shared with the map) and the drafts view.
-  const postScope: PostScope = showDrafts
-    ? 'drafts'
-    : onlyOwnPosts
-      ? 'mine'
-      : onlyInterested
-        ? 'interested'
-        : onlyCommented
-          ? 'commented'
-          : onlySaved
-          ? 'saved'
-          : 'all';
-  const setPostScope = useCallback((scope: PostScope) => {
-    setOnlyOwnPosts(scope === 'mine');
-    setOnlyInterested(scope === 'interested');
-    setOnlySaved(scope === 'saved');
-    setOnlyCommented(scope === 'commented');
-    if ((scope === 'drafts') !== showDrafts) onShowDraftsChange(scope === 'drafts');
-  }, [setOnlyOwnPosts, setOnlyInterested, setOnlySaved, setOnlyCommented, showDrafts, onShowDraftsChange]);
+  // "Alla | Mitt" and the Mitt lists. Drafts are the ?view=drafts view, so
+  // the stored list is kept while they're open.
+  const showAll = useCallback(() => {
+    setMyList(null);
+    if (showDrafts) onShowDraftsChange(false);
+  }, [setMyList, showDrafts, onShowDraftsChange]);
+  const showMine = useCallback(() => {
+    if (!storedMyList) setMyList('posts');
+  }, [storedMyList, setMyList]);
+  const chooseMyList = useCallback((choice: MyListChoice) => {
+    if (choice === 'drafts') {
+      if (!storedMyList) setMyList('posts');
+      if (!showDrafts) onShowDraftsChange(true);
+      return;
+    }
+    setMyList(choice);
+    if (showDrafts) onShowDraftsChange(false);
+  }, [storedMyList, setMyList, showDrafts, onShowDraftsChange]);
 
   const resetAll = useCallback(() => {
     handleClearAll();
     setUserLocation(null);
     onHideInactiveChange(false);
-    setPostScope('all');
     onClearUserFilter();
-  }, [handleClearAll, onHideInactiveChange, setPostScope, onClearUserFilter]);
+  }, [handleClearAll, onHideInactiveChange, onClearUserFilter]);
 
   // Deep link: keep loading pages until the post is loaded, clear the
   // filters once if they're what hides it, and give up (-> pinned above
   // the feed) when it can't be found within MAX_DEEP_LINK_PAGES.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterFocus, setFilterFocus] = useState<FilterSection | null>(null);
+  const openFilters = useCallback((section: FilterSection | null) => {
+    setFilterFocus(section);
+    setFiltersOpen(true);
+  }, []);
   const [deepLinkPagesLoaded, setDeepLinkPagesLoaded] = useState(0);
   const [scrollToPostId, setScrollToPostId] = useState<string | null>(null);
   const deepLinkResolvedRef = useRef<string | null>(null);
@@ -527,8 +538,7 @@ function OptimizedFeedBody({
       if (filtersClearedForRef.current !== targetPostId) {
         filtersClearedForRef.current = targetPostId;
         handleClearAll();
-        setOnlyInterested(false);
-        setOnlyOwnPosts(false);
+        setMyList(null);
         if (filteredUserId) onClearUserFilter();
         return;
       }
@@ -550,8 +560,7 @@ function OptimizedFeedBody({
     deepLinkPagesLoaded,
     loadMore,
     handleClearAll,
-    setOnlyInterested,
-    setOnlyOwnPosts,
+    setMyList,
     filteredUserId,
     onClearUserFilter,
     onTargetPostMissing,
@@ -581,75 +590,106 @@ function OptimizedFeedBody({
     <FeedProfileHeader userId={filteredUserId} onClear={onClearUserFilter} />
   ) : null;
 
-  const scopeIsPrivate = isLoggedIn && !viewingOtherUser;
+  // Filters that only live in the sheet get a removable chip; type,
+  // distance and category already show on their quick chips.
   const filterChips: ActiveFilterChip[] = [
-    ...(scopeIsPrivate && postScope !== 'all'
-      ? [{ key: 'scope', label: t(`feed.scope_${postScope}`), onRemove: () => setPostScope('all') }]
-      : []),
-    ...(selectedItemTypes.length === 1
-      ? [{
-          key: 'type',
-          label: selectedItemTypes[0] === 'offer' ? t('map_filters.pifs') : t('map_filters.wishes'),
-          onRemove: () => setItemTypes([]),
-        }]
-      : []),
-    ...selectedCategories.map((key) => ({
-      key: `cat-${key}`,
-      label: t(`categories.${key}`),
-      onRemove: () => setCategories(selectedCategories.filter((c) => c !== key)),
+    ...selectedConditions.map((key) => ({
+      key: `cond-${key}`,
+      label: t(`conditions.${key}`),
+      onRemove: () => setConditions(selectedConditions.filter((c) => c !== key)),
     })),
-    ...(selectedDistance !== null && selectedDistance !== DEFAULT_DISTANCE
-      ? [{
-          key: 'distance',
-          label: t('feed.within_km', { km: selectedDistance, defaultValue: `Inom ${selectedDistance} km` }),
-          onRemove: () => setSelectedDistance(null),
-        }]
-      : []),
-    ...(scopeIsPrivate && hideInactive
+    ...(canUseMine && hideInactive
       ? [{ key: 'inactive', label: t('feed.hide_inactive', 'Dölj ej aktiva'), onRemove: () => onHideInactiveChange(false) }]
+      : []),
+    ...(canUseMine && !mineView && hideOwnPosts
+      ? [{ key: 'own', label: t('map.hide_own_posts', 'Dölj mina egna inlägg'), onRemove: () => setHideOwnPosts(false) }]
       : []),
   ];
 
+  const activeCount =
+    (selectedItemTypes.length === 1 ? 1 : 0) +
+    (selectedCategories.length > 0 ? 1 : 0) +
+    (selectedConditions.length > 0 ? 1 : 0) +
+    (selectedDistance !== null ? 1 : 0) +
+    (canUseMine && hideInactive ? 1 : 0) +
+    (canUseMine && !mineView && hideOwnPosts ? 1 : 0) +
+    (filteredUserId ? 1 : 0);
+
+  // "Visa 23 inlägg" only when the number is the real one: the feed pages
+  // in, so until the last page is loaded the total isn't known here.
+  const resultCount = showDrafts ? null : search.active || !hasMore ? sortedPosts.length : null;
+
   const filtersPanel = (
     <div className="space-y-2">
+      {canUseMine && (
+        <div className="grid grid-cols-2 gap-1 rounded-lg border bg-muted/40 p-1" role="tablist" aria-label={t('filters.view_label', 'Visa')}>
+          {([['all', !mineView, showAll], ['mine', mineView, showMine]] as const).map(([key, selected, onSelect]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={onSelect}
+              className={`h-9 rounded-md text-sm font-semibold transition-colors ${
+                selected ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t(`filters.view_${key}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {mineView && <MyListChips lists={FEED_MY_LISTS} value={myListChoice} onChange={chooseMyList} />}
       {!showDrafts && <FeedSearchField value={searchText} onChange={setSearchText} />}
-      <div className="flex items-center gap-2">
-        <FeedFiltersPanel
-          posts={filteredPosts}
-          typeCounts={feedTypeCounts}
-          selectedDistance={selectedDistance}
-          onDistanceChange={setSelectedDistance}
-          userLocation={userLocation}
-          onUserLocationChange={setUserLocation}
+      {!showDrafts && (
+        <QuickFilterRow
+          onOpenSheet={openFilters}
+          activeCount={activeCount}
           selectedItemTypes={selectedItemTypes}
           onItemTypeChange={setItemTypes}
           selectedCategories={selectedCategories}
-          onCategoryChange={setCategories}
-          postScope={postScope}
-          onPostScopeChange={setPostScope}
-          hideInactive={hideInactive}
-          onHideInactiveChange={onHideInactiveChange}
-          viewingOtherUser={viewingOtherUser}
-          userFilterActive={!!filteredUserId}
-          onResetAll={resetAll}
-          open={filtersOpen}
-          onOpenChange={setFiltersOpen}
+          selectedDistance={selectedDistance}
+          trailing={
+            /* Sort never narrows the result set, so it isn't a filter. */
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as FeedSortMode)}>
+              <SelectTrigger
+                className="h-9 w-auto shrink-0 gap-1.5 rounded-full bg-background px-3.5 text-sm font-medium"
+                aria-label={t('feed.sort_label', 'Sortera')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recent">{t('feed.sort_recent', 'Senast publicerad')}</SelectItem>
+                <SelectItem value="distance">{t('feed.sort_distance', 'Närmast mig')}</SelectItem>
+              </SelectContent>
+            </Select>
+          }
         />
-        {/* Sort stays outside the sheet: it never narrows the result set. */}
-        <Select value={sortBy} onValueChange={(v) => setSortBy(v as FeedSortMode)}>
-          <SelectTrigger
-            className="h-9 w-auto gap-1.5 bg-background text-sm"
-            aria-label={t('feed.sort_label', 'Sortera')}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="recent">{t('feed.sort_recent', 'Senast publicerad')}</SelectItem>
-            <SelectItem value="distance">{t('feed.sort_distance', 'Närmast mig')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <FeedActiveFilterChips chips={filterChips} onClearAll={resetAll} />
+      )}
+      {!showDrafts && <FeedActiveFilterChips chips={filterChips} onClearAll={resetAll} />}
+      <PostFiltersSheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        focusSection={filterFocus}
+        typeCounts={feedTypeCounts}
+        selectedItemTypes={selectedItemTypes}
+        onItemTypeChange={setItemTypes}
+        selectedDistance={selectedDistance}
+        onDistanceChange={setSelectedDistance}
+        userLocation={userLocation}
+        onUserLocationChange={setUserLocation}
+        selectedCategories={selectedCategories}
+        onCategoryChange={setCategories}
+        selectedConditions={selectedConditions}
+        onConditionChange={setConditions}
+        hideOwnPosts={canUseMine && !mineView ? hideOwnPosts : undefined}
+        onHideOwnPostsChange={setHideOwnPosts}
+        hideInactive={canUseMine ? hideInactive : undefined}
+        onHideInactiveChange={onHideInactiveChange}
+        resultCount={resultCount}
+        activeCount={activeCount}
+        onResetAll={resetAll}
+      />
     </div>
   );
 
@@ -681,7 +721,7 @@ function OptimizedFeedBody({
               {t('feed.search_no_posts', { query: searchText.trim(), defaultValue: 'Inga inlägg matchar "{{query}}"' })}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {filterChips.length > 0
+              {activeCount > 0
                 ? t('feed.search_no_posts_filters', 'Testa att ta bort ett filter, eller sök på något annat.')
                 : t('feed.search_no_posts_hint', 'Testa ett annat ord.')}
             </p>
@@ -733,7 +773,7 @@ function OptimizedFeedBody({
                 restoringIds={restoringIds}
                 selectedCategories={selectedCategories}
                 clearFilters={handleClearAll}
-                viewMode="all"
+                viewMode={mineView ? `mine_${myListChoice}` : "all"}
                 isLoading={false}
                 scrollToPostId={scrollToPostId}
                 onItemOperationSuccess={(_id, op) => {
