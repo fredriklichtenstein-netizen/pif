@@ -3,10 +3,12 @@
 Samma upplägg som `appstore/metadata.md`. Beskrivningen är den godkända från 2026-11-26 (se källan överst i appstore/metadata.md); Play har ingen reklamtext, så den korta beskrivningen är ny. Grafik: `playstore/grafik/` och skärmdumpar i `playstore/skarmdumpar/<version>/<enhet>/`.
 Kontrollera texterna med `python3 scripts/kolla-appstore.py 2.0.0 --play`.
 
-## Det här stoppar en release just nu
-- **Kontot är begränsat:** Google tog bort profilen och apparna efter misslyckad identitetskontroll (2024-10-16, och igen 2026-11-15). Inget kan publiceras förrän det är löst i Play Console.
-- **Uppladdningsnyckeln är förlorad:** skapa en ny upload-keystore på Macen och registrera den via "Request reset" (Play App Signing är på, så det går). Håll keystore och lösenord utanför repot och säkerhetskopiera dem.
+## Status (2026-12-11)
+- **Identitetskontrollen är godkänd** (2026-12-11). Kontot är inte längre begränsat.
+- **Ny uppladdningsnyckel** skapad på Macen (`~/pif-keys/pif-upload.jks`, alias `upload`, SHA-1 `DD:7E:50:E0:0F:CC:F8:40:D0:FD:6A:78:F1:CD:CF:95:E1:04:F6:73`) och skickad via "Request reset". Väntar på Google (1–2 dagar). Keystore och lösenord hålls utanför repot och säkerhetskopieras.
+- **Deklarationer som stoppade granskning:** Hälsa → "inga hälsofunktioner". Barnsäkerhet → https://pif.today/barnsakerhet, anmälan i appen ("Anmäl" på inlägg, kommentarer, meddelanden, profiler), vi tar bort innehållet, stänger av kontot och anmäler till Polisen, kontakt hej@pif.community.
 - **Push på Android** kräver Firebase (`google-services.json`) – annars inga notiser. Inte ett krav för första interna testet.
+- Organisationskonto: inget krav på sluten test med 12 testare i 14 dagar. Intern testning → produktion.
 
 ## App-information
 - **Paketnamn:** community.pif.pif (samma som gamla "PIF Pay it Forward", v1.2.1, versionCode 37)
@@ -23,7 +25,7 @@ Kontrollera texterna med `python3 scripts/kolla-appstore.py 2.0.0 --play`.
 
 ## Innehållsklassning (IARC-enkäten)
 - Kategori: "Sociala nätverk / kommunikation" eller "Alla andra apptyper" – välj den som frågar om användarinteraktion
-- Användare kan kommunicera med varandra: **Ja** · Delar plats med andra användare: **Ja, ungefärlig** · Användargenererat innehåll: **Ja**, med rapportering och blockering
+- Användare kan kommunicera med varandra: **Ja** · Delar plats med andra användare: **Ja, ungefärlig** · Användargenererat innehåll: **Ja**, med anmälan och blockering
 - **Målgrupp:** 18+ (Play har inget 16+; 16–17 drar in familjeregler). Villkoren säger 16 år – välj 18+ i Play för att slippa Families-kraven.
 
 ## Datasäkerhet (Data safety)
@@ -34,8 +36,10 @@ Samma data som App Store-integriteten:
 - **Meddelanden:** andra meddelanden i appen – samlas in, delas inte, appfunktionalitet
 - **App-aktivitet:** annat användargenererat innehåll (inlägg, kommentarer) – appfunktionalitet; appinteraktioner – analys (nyhetsbrevskampanjer, sammanlagt)
 - **Enhets- eller andra ID:n:** push-token – appfunktionalitet
-- Data krypteras under överföring: **Ja** · Användaren kan begära radering: **Ja** (Profil -> Kontoinställningar -> Konto -> Radera konto, eller hej@pif.community)
-- **Webbadress för kontoradering:** https://pif.today/privacy (avsnittet om radering) – Play kräver en länk utanför appen.
+- Data krypteras under överföring: **Ja** · Användaren kan begära radering: **Ja** (Profil → Inställningar → Farozon → Radera mitt konto, eller hej@pif.community)
+- **Webbadress för kontoradering:** https://pif.today/radera-konto (sv + en; i appen, på webben eller via e-post inom 30 dagar, och vad som raderas/anonymiseras).
+- **Delning med tredje part:** ingen. Tjänsteleverantörer som behandlar data åt oss (Supabase, Resend, Cloudflare, Mapbox) räknas inte som delning.
+- **Appåtkomst:** inloggning krävs – lägg in demokontot (e-post och lösenord fyller du i själv i Play Console).
 
 ## Grafik som behövs
 - **Ikon:** 512×512 PNG (32-bitars). Gör den från riktig 1024-pixlarsikon – `assets/icon-only.png` är bara den uppskalade webbikonen.
@@ -69,7 +73,7 @@ TRYGGT OCH ENKELT
 • Upphämtningsadressen delas bara med den du valt att ge till.
 • Chatta direkt i appen och få notiser när någon visar intresse, kommenterar eller skriver till dig.
 • Lämna omdömen efter genomförda utbyten.
-• Blockera och rapportera användare som inte sköter sig.
+• Blockera och anmäl användare som inte sköter sig.
 
 GRATIS
 PIF är gratis att använda och fritt från reklam.
@@ -78,4 +82,4 @@ Ge vidare – det som blir över hos dig kan vara precis det någon annan behöv
 
 ### Nyheter i den här versionen (500 tecken)
 
-En helt ny PIF, byggd från grunden – samma app som på pif.today. Flöde och karta över vad grannarna piffar och önskar, önskningar där flera kan hjälpa till, chatt, utkast och schemalagda inlägg, och blockering och rapportering.
+En helt ny PIF, byggd från grunden – samma app som på pif.today. Flöde och karta över vad grannarna piffar och önskar, önskningar där flera kan hjälpa till, chatt, utkast och schemalagda inlägg, och blockering och anmälan.
