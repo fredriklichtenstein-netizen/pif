@@ -1,4 +1,3 @@
-
 {
   "categories": {
     "kids": "Barnartiklar",
@@ -54,7 +53,6 @@
     "filter": "Filter",
     "clear": "Rensa",
     "offers": "Erbjudanden",
-    "requests": "Önskemål",
-    "only_interested": "Endast de jag är intresserad av"
+    "requests": "Önskemål"
   }
 }

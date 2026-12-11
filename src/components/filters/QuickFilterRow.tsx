@@ -50,11 +50,11 @@ export function QuickFilterRow({
         {t("filters.title", "Filter")}
       </FilterChip>
       {leading}
-      <FilterChip active={only("offer")} tone="pif" onClick={() => toggleType("offer")} floating={floating}>
-        🎁 {t("map_filters.pifs")}
+      <FilterChip active={only("offer")} tone="pif" onClick={() => toggleType("offer")} floating={floating} icon={<span aria-hidden>🎁</span>}>
+        {t("map_filters.pifs")}
       </FilterChip>
-      <FilterChip active={only("request")} tone="wish" onClick={() => toggleType("request")} floating={floating}>
-        ✨ {t("map_filters.wishes")}
+      <FilterChip active={only("request")} tone="wish" onClick={() => toggleType("request")} floating={floating} icon={<span aria-hidden>✨</span>}>
+        {t("map_filters.wishes")}
       </FilterChip>
       {selectedDistance !== undefined && (
         <FilterChip
