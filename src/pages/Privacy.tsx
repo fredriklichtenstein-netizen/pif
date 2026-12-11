@@ -107,6 +107,10 @@ function SwedishPolicy() {
         <li>Dina meddelanden anonymiseras och visas med "Borttagen användare" som avsändare</li>
         <li>Dina betyg bidrar anonymt till mottagarens genomsnittsbetyg utan koppling till dig</li>
       </ul>
+      <p className={p}>
+        Så raderar du kontot, i appen, på webben eller via e-post:{" "}
+        <Link to="/radera-konto" className="text-primary underline">pif.today/radera-konto</Link>
+      </p>
 
       <h2 className={h2}>5. Dina rättigheter</h2>
       <p className={p}>Du har rätt att:</p>
@@ -279,6 +283,10 @@ function EnglishPolicy() {
         <li>Your messages are anonymised and shown with "Deleted user" as the sender</li>
         <li>Your ratings contribute anonymously to the recipient's average rating with no link back to you</li>
       </ul>
+      <p className={p}>
+        How to delete your account, in the app, on the web or by email:{" "}
+        <Link to="/radera-konto" className="text-primary underline">pif.today/radera-konto</Link>
+      </p>
 
       <h2 className={h2}>5. Your Rights</h2>
       <p className={p}>You have the right to:</p>

@@ -62,6 +62,7 @@ const PostRedirect = enhancedLazy(() => import("@/pages/PostRedirect"));
 const Privacy = enhancedLazy(() => import("@/pages/Privacy"));
 const Terms = enhancedLazy(() => import("@/pages/Terms"));
 const ChildSafety = enhancedLazy(() => import("@/pages/ChildSafety"));
+const DeleteAccountInfo = enhancedLazy(() => import("@/pages/DeleteAccountInfo"));
 const Moderation = enhancedLazy(() => import("@/pages/Moderation"));
 
 const withSuspense = (Component: React.ComponentType) => (
@@ -86,6 +87,8 @@ export const publicRoutes = [
   { path: "/terms", element: <Navigate to="/villkor" replace /> },
   { path: "/barnsakerhet", element: withSuspense(ChildSafety) },
   { path: "/child-safety", element: <Navigate to="/barnsakerhet" replace /> },
+  { path: "/radera-konto", element: withSuspense(DeleteAccountInfo) },
+  { path: "/delete-account", element: <Navigate to="/radera-konto" replace /> },
   { path: "*", element: withSuspense(NotFound) },
 ];
 
