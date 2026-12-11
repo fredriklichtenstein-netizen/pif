@@ -87,7 +87,12 @@ export async function signInNatively(provider: NativeProvider): Promise<void> {
     if (provider === "google") {
       const res = await SocialLogin.login({
         provider: "google",
-        options: { scopes: ["email", "profile"], nonce: hashedNonce },
+        // Android already asks for email + profile + openid by default, and
+        // refuses any `scopes` unless MainActivity is changed for the plugin.
+        options:
+          Capacitor.getPlatform() === "android"
+            ? { nonce: hashedNonce }
+            : { scopes: ["email", "profile"], nonce: hashedNonce },
       });
       idToken = (res.result as { idToken?: string | null }).idToken;
     } else {
