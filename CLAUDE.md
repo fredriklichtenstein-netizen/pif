@@ -592,8 +592,11 @@ It is not a second product — no native-only features or UI.
   `JZS9N2HAC8`, automatic signing, `manageAppVersionAndBuildNumber` false). Uses the Apple account
   signed in to Xcode; archives and logs stay in `~/pif-archives`, outside the repo. Before building,
   grep `ios/App/App/public/assets` for the production ref and that the staging ref is absent.
-- Known gaps before store review: Android push needs `FCM_SERVICE_ACCOUNT` on both projects and a
-  device test. Sign in with Apple and Google sign-in on iOS are built and live.
+- Android push and Google sign-in were tested in the emulator on staging and promoted 2026-12-11
+  (`FCM_SERVICE_ACCOUNT` set on both projects, `send-push` v6 on production). Still untested on a
+  real Android phone and in a Play-signed build. Sign in with Apple and Google sign-in on iOS are
+  built and live. Android emulator builds need JDK 21 (`brew install openjdk@21`; Android Studio's
+  bundled JDK is too new for Gradle 8.14).
 
 ## Pif and wish flows (audit 2026-11-27, Trello #141)
 
