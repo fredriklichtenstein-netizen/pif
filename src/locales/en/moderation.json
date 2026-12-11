@@ -69,6 +69,7 @@
     "suspended_ok": "I understand",
     "archived_by_moderator": "Archived by PIF's moderation",
     "republish_blocked": "This post was archived by PIF's moderation and can't be republished.",
-    "post_missing": "The post no longer exists."
+    "post_missing": "The post no longer exists.",
+    "reported_photo": "The photo in the message"
   }
 }

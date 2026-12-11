@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatImage } from "@/components/messaging/ChatImage";
+import { CHAT_IMAGE_ONLY_TEXT, removeChatImage } from "@/lib/chatImages";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Loader2, ShieldAlert } from "lucide-react";
@@ -64,6 +66,8 @@ interface Report {
   reporter_name: string | null;
   comment_exists: boolean | null;
   message_hidden: boolean | null;
+  /** Photo of a reported chat message, while it isn't hidden (Trello #156). */
+  message_image_path?: string | null;
   actions: LogEntry[];
 }
 
@@ -296,7 +300,17 @@ function ReportCard({
           <strong>{r.reason || "–"}</strong>
         </p>
 
-        {r.reported_text && (
+        {r.message_image_path && (
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("moderation.reported_photo")}
+            </div>
+            <div className="mt-1 max-w-xs">
+              <ChatImage path={r.message_image_path} />
+            </div>
+          </div>
+        )}
+        {r.reported_text && !(r.message_image_path && r.reported_text.trim() === CHAT_IMAGE_ONLY_TEXT) && (
           <div>
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("moderation.reported_text")}
@@ -491,6 +505,8 @@ function ActionDialog({
         reopen: () => call("mod_set_report_status", { p_report_id: r.id, p_status: "open", p_note: null }),
       }[action]();
       if (error) throw error;
+      // The hidden message's photo can't be seen any more; remove the file.
+      if (action === "hide_message") await removeChatImage(r.message_image_path);
       flashToast("success", t("moderation.done_toast"));
       onDone();
     } catch (e) {

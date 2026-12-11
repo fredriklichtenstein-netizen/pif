@@ -391,13 +391,15 @@ export function ConversationView({
       .map((event) => ({ kind: "event" as const, at: new Date(event.created_at).getTime(), event })),
   ].sort((a, b) => a.at - b.at);
 
-  const handleSendMessage = async () => {
-    if (!newMessage.trim()) return;
+  const handleSendMessage = async (image: File | null = null) => {
+    if (!newMessage.trim() && !image) return;
     try {
-      await sendMessage(newMessage.trim());
+      await sendMessage(newMessage.trim(), image);
       setNewMessage("");
     } catch (error) {
       console.error("Failed to send message:", error);
+      // Rethrow so the input keeps the photo for another try.
+      throw error;
     }
   };
 
@@ -830,6 +832,7 @@ export function ConversationView({
             value={newMessage}
             onChange={setNewMessage}
             onSend={handleSendMessage}
+            allowImage
             placeholder={t("messages.type_message")}
           />
         )}

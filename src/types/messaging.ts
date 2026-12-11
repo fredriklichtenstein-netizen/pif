@@ -56,4 +56,6 @@ export interface Message {
   deleted_at?: string | null;
   is_system_message?: boolean;
   target_user_id?: string | null;
+  /** Photo in the private `chat-images` bucket (Trello #156). */
+  image_path?: string | null;
 }

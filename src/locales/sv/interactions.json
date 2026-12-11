@@ -689,7 +689,15 @@
     "react": "Reagera",
     "react_failed": "Kunde inte spara reaktionen",
     "reaction_by_you": "{{emoji}} – din reaktion, tryck för att ta bort",
-    "reaction_by_other": "{{emoji}} från {{name}}"
+    "reaction_by_other": "{{emoji}} från {{name}}",
+    "add_photo": "Lägg till bild",
+    "remove_photo": "Ta bort bilden",
+    "photo_preview": "📷 Bild",
+    "photo_alt": "Bild i chatten",
+    "photo_unavailable": "Bilden kan inte visas",
+    "photo_failed": "Kunde inte skicka bilden",
+    "photo_not_image": "Välj en bildfil",
+    "open_photo": "Visa bilden i full storlek"
   },
   "map": {
     "show_in_feed": "Visa i flödet",

@@ -69,6 +69,7 @@
     "suspended_ok": "Jag förstår",
     "archived_by_moderator": "Arkiverad av PIF:s moderering",
     "republish_blocked": "Inlägget arkiverades av PIF:s moderering och kan inte återpubliceras.",
-    "post_missing": "Inlägget finns inte längre."
+    "post_missing": "Inlägget finns inte längre.",
+    "reported_photo": "Bilden i meddelandet"
   }
 }

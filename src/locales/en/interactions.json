@@ -689,7 +689,15 @@
     "react": "React",
     "react_failed": "Couldn't save the reaction",
     "reaction_by_you": "{{emoji}} – your reaction, tap to remove",
-    "reaction_by_other": "{{emoji}} from {{name}}"
+    "reaction_by_other": "{{emoji}} from {{name}}",
+    "add_photo": "Add photo",
+    "remove_photo": "Remove photo",
+    "photo_preview": "📷 Photo",
+    "photo_alt": "Photo in the chat",
+    "photo_unavailable": "The photo can't be shown",
+    "photo_failed": "Could not send the photo",
+    "photo_not_image": "Choose an image file",
+    "open_photo": "Show the photo full size"
   },
   "map": {
     "show_in_feed": "Show in feed",
