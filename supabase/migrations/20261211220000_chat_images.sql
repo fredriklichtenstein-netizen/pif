@@ -49,14 +49,16 @@ AS $$
      );
 $$;
 
--- May the caller read this photo? A participant while the message exists and
--- is not deleted; a moderator only when that message has been reported.
+-- May the caller read this photo? Its sender (own folder; Storage needs read
+-- access to delete a file too), a participant while the message exists and
+-- is not deleted, and a moderator only when that message has been reported.
 CREATE OR REPLACE FUNCTION public._chat_image_can_read(p_name text)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-  SELECT EXISTS (
+  SELECT split_part(p_name, '/', 2) = (SELECT auth.uid())::text
+  OR EXISTS (
     SELECT 1
     FROM public.messages m
     JOIN public.conversation_participants cp
@@ -76,7 +78,8 @@ AS $$
 $$;
 
 -- May the caller delete this file? The sender (own folder), or a moderator
--- once the message has been hidden.
+-- when the message has been reported (the page removes the photo just before
+-- hiding the message, while it can still read it).
 CREATE OR REPLACE FUNCTION public._chat_image_can_delete(p_name text)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -86,8 +89,10 @@ AS $$
   OR (
     public.is_moderator()
     AND EXISTS (
-      SELECT 1 FROM public.messages m
-      WHERE m.image_path = p_name AND m.deleted_at IS NOT NULL
+      SELECT 1
+      FROM public.messages m
+      JOIN public.reports r ON r.target_kind = 'message' AND r.target_id = m.id
+      WHERE m.image_path = p_name
     )
   );
 $$;

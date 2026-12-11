@@ -220,6 +220,7 @@ export function useMessages(conversationId: string, linkedIds: string[] = []) {
       return;
     }
     try {
+      const imagePath = messagesRef.current.find(m => m.id === messageId)?.image_path;
       // Optimistic local update so the placeholder shows immediately.
       setMessages(curr =>
         curr.map(m =>
@@ -232,9 +233,7 @@ export function useMessages(conversationId: string, linkedIds: string[] = []) {
         p_message_id: Number(messageId),
       });
       if (rpcError) throw rpcError;
-      // The photo is unreadable from now on (the database only serves photos
-      // of live messages); remove the file too.
-      const imagePath = messagesRef.current.find(m => m.id === messageId)?.image_path;
+      // Remove the photo file too (the other person can't see it any more).
       if (imagePath) await removeChatImage(imagePath);
     } catch (err) {
       console.error('Error deleting message:', err);

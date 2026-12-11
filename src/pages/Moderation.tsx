@@ -495,6 +495,9 @@ function ActionDialog({
     const call = (fn: string, args: Record<string, unknown>) => (supabase.rpc as any)(fn, args);
     setBusy(true);
     try {
+      // Remove a reported photo while it can still be read (hiding the
+      // message makes it unreadable, also for Storage's delete).
+      if (action === "hide_message") await removeChatImage(r.message_image_path);
       const { error } = await {
         delete_comment: () => call("mod_delete_comment", { p_comment_id: r.target_id, p_reason: reason, p_report_id: r.id }),
         hide_message: () => call("mod_hide_message", { p_report_id: r.id, p_reason: reason }),
@@ -505,8 +508,6 @@ function ActionDialog({
         reopen: () => call("mod_set_report_status", { p_report_id: r.id, p_status: "open", p_note: null }),
       }[action]();
       if (error) throw error;
-      // The hidden message's photo can't be seen any more; remove the file.
-      if (action === "hide_message") await removeChatImage(r.message_image_path);
       flashToast("success", t("moderation.done_toast"));
       onDone();
     } catch (e) {
