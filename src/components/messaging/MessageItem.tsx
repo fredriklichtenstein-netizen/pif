@@ -55,7 +55,7 @@ const LONG_PRESS_MS = 450;
  * own sites open inside the app; others open in a new tab / the system browser.
  */
 function linkChat(text: string | null | undefined) {
-  const cls = "underline underline-offset-2 break-all";
+  const cls = "underline underline-offset-2 [overflow-wrap:anywhere]";
   return splitChatText(text ?? "").map((seg, i) => {
     if (seg.type === "text") return seg.text;
     if (seg.type === "phone") {
