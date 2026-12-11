@@ -671,7 +671,8 @@ function OptimizedFeedBody({
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
         focusSection={filterFocus}
-        typeCounts={feedTypeCounts}
+        // The totals are for everyone's posts, so not in a Mitt list.
+        typeCounts={mineView ? undefined : feedTypeCounts}
         selectedItemTypes={selectedItemTypes}
         onItemTypeChange={setItemTypes}
         selectedDistance={selectedDistance}
