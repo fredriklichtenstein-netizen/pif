@@ -46,7 +46,11 @@ function initialize(): Promise<void> {
       iOSServerClientId: GOOGLE_WEB_CLIENT_ID,
       mode: "online",
     },
-    apple: { clientId: "community.pif.pif", redirectUrl: "" },
+    // Apple is iOS-only. On Android the plugin refuses an Apple config without
+    // a web redirect URL, and that failure took Google sign-in down with it.
+    ...(Capacitor.getPlatform() === "ios"
+      ? { apple: { clientId: "community.pif.pif", redirectUrl: "" } }
+      : {}),
   }).catch((err) => {
     initialized = null;
     throw err;
