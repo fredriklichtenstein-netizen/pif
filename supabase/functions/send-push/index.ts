@@ -16,7 +16,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 // Xcode builds get sandbox tokens; TestFlight / App Store builds get
 // production ones. A token rejected by one APNs environment is retried on the
 // other, and the stored environment is corrected. Dead tokens are deleted.
-// Android (FCM) is not wired up yet: those rows are skipped.
+//
+// Android goes through Firebase Cloud Messaging (HTTP v1) with a service
+// account of Firebase project "PIF App" (pif-app-490223):
+//   FCM_SERVICE_ACCOUNT - the whole service-account JSON file (Firebase ->
+//                         Project settings -> Service accounts -> Generate key)
+// Without it Android devices are skipped. Tokens FCM reports as unregistered
+// are deleted.
 
 const APNS_HOSTS = {
   production: "https://api.push.apple.com",
@@ -61,6 +67,104 @@ async function apnsJwt(keyP8: string, keyId: string, teamId: string): Promise<st
   cachedJwt = { token, issuedAt: now };
   return token;
 }
+
+// ---- FCM (Android) -------------------------------------------------------
+
+type ServiceAccount = { client_email: string; private_key: string; project_id: string };
+let cachedFcm: { token: string; expiresAt: number } | null = null;
+
+function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
+  if (!raw) return null;
+  try {
+    const sa = JSON.parse(raw);
+    if (sa?.client_email && sa?.private_key && sa?.project_id) return sa as ServiceAccount;
+  } catch {
+    // fall through
+  }
+  console.error("send-push: FCM_SERVICE_ACCOUNT is not a valid service-account JSON");
+  return null;
+}
+
+async function fcmAccessToken(sa: ServiceAccount): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedFcm && cachedFcm.expiresAt - 300 > now) return cachedFcm.token;
+
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    der,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const enc = new TextEncoder();
+  const header = b64url(enc.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const claims = b64url(
+    enc.encode(
+      JSON.stringify({
+        iss: sa.client_email,
+        scope: "https://www.googleapis.com/auth/firebase.messaging",
+        aud: "https://oauth2.googleapis.com/token",
+        iat: now,
+        exp: now + 3600,
+      }),
+    ),
+  );
+  const signingInput = `${header}.${claims}`;
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(signingInput)),
+  );
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${signingInput}.${b64url(sig)}`,
+    }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body?.access_token) {
+    throw new Error(`FCM token exchange failed: ${res.status} ${body?.error ?? ""}`);
+  }
+  cachedFcm = { token: body.access_token, expiresAt: now + (body.expires_in ?? 3600) };
+  return body.access_token;
+}
+
+async function sendFcm(
+  sa: ServiceAccount,
+  accessToken: string,
+  deviceToken: string,
+  title: string,
+  text: string,
+  url: string,
+): Promise<{ status: number; errorCode?: string }> {
+  const res = await fetch(
+    `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: deviceToken,
+          notification: { title, body: text },
+          data: { url },
+          android: { priority: "high" },
+        },
+      }),
+    },
+  );
+  if (res.ok) {
+    await res.body?.cancel();
+    return { status: res.status };
+  }
+  const body = await res.json().catch(() => ({}));
+  const details = (body?.error?.details ?? []) as Array<{ errorCode?: string }>;
+  const errorCode = details.find((d) => d?.errorCode)?.errorCode ?? body?.error?.status;
+  return { status: res.status, errorCode };
+}
+
+// ---- APNs (iOS) ---------------------------------------------------------
 
 async function sendApns(
   env: ApnsEnv,
@@ -109,9 +213,11 @@ serve(async (req) => {
     const url = typeof body.url === "string" && body.url.startsWith("/") ? body.url : "/";
     if (!userId || !text) return json(400, { error: "userId and body are required" });
 
-    if (!keyP8 || !keyId) {
-      console.log("send-push: APNs key not configured, skipping");
-      return json(200, { skipped: "apns_not_configured" });
+    const apnsReady = Boolean(keyP8 && keyId);
+    const sa = parseServiceAccount(Deno.env.get("FCM_SERVICE_ACCOUNT"));
+    if (!apnsReady && !sa) {
+      console.log("send-push: neither APNs nor FCM configured, skipping");
+      return json(200, { skipped: "push_not_configured" });
     }
 
     const admin = createClient(
@@ -126,7 +232,6 @@ serve(async (req) => {
       .eq("user_id", userId);
     if (error) throw error;
 
-    const jwt = await apnsJwt(keyP8, keyId, teamId);
     const payload = {
       aps: { alert: { title, body: text }, sound: "default" },
       url,
@@ -134,8 +239,30 @@ serve(async (req) => {
 
     let sent = 0;
     let removed = 0;
+    let jwt: string | null = null;
+    let fcmToken: string | null = null;
     for (const d of devices ?? []) {
-      if (d.platform !== "ios") continue;
+      if (d.platform === "android") {
+        if (!sa) continue;
+        try {
+          fcmToken ??= await fcmAccessToken(sa);
+        } catch (e) {
+          console.error("send-push:", e instanceof Error ? e.message : e);
+          continue;
+        }
+        const r = await sendFcm(sa, fcmToken, d.token, title, text, url);
+        if (r.status === 200) {
+          sent++;
+        } else if (r.errorCode === "UNREGISTERED" || (r.status === 400 && r.errorCode === "INVALID_ARGUMENT")) {
+          await admin.from("push_devices").delete().eq("id", d.id);
+          removed++;
+        } else {
+          console.error(`send-push: FCM ${r.status} ${r.errorCode ?? ""} for device ${d.id}`);
+        }
+        continue;
+      }
+      if (d.platform !== "ios" || !apnsReady) continue;
+      jwt ??= await apnsJwt(keyP8!, keyId!, teamId);
       const first: ApnsEnv = d.environment === "sandbox" ? "sandbox" : "production";
       let env = first;
       let r = await sendApns(env, d.token, jwt, topic, payload);
@@ -156,9 +283,9 @@ serve(async (req) => {
         if (r.reason === "InvalidProviderToken") {
           // Shape only, never the values: lets a wrong paste be told apart from a wrong key.
           console.error(
-            `send-push: key id is ${keyId.length} chars, ${/^[A-Z0-9]{10}$/.test(keyId) ? "well-formed" : "MALFORMED"}; ` +
+            `send-push: key id is ${keyId!.length} chars, ${/^[A-Z0-9]{10}$/.test(keyId!) ? "well-formed" : "MALFORMED"}; ` +
               `team id ${/^[A-Z0-9]{10}$/.test(teamId) ? "well-formed" : "MALFORMED"}; ` +
-              `p8 ${keyP8.includes("BEGIN PRIVATE KEY") ? "has" : "LACKS"} a PEM header`,
+              `p8 ${keyP8!.includes("BEGIN PRIVATE KEY") ? "has" : "LACKS"} a PEM header`,
           );
         }
       }
