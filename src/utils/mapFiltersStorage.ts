@@ -24,17 +24,21 @@
 import { safeParseJSON } from "@/utils/safeStorage";
 
 
+/**
+ * The "Mitt" view (Trello #154): one of the viewer's own lists instead of
+ * everyone's posts. `null` = "Alla". Drafts are the feed's `?view=drafts`
+ * and never stored here.
+ */
+export type MyList = "posts" | "with_interest" | "interested" | "commented" | "saved";
+export const MY_LISTS: MyList[] = ["posts", "with_interest", "interested", "commented", "saved"];
+
 export interface MapFilterData {
   categories: string[];
   conditions: string[];
   itemTypes: string[];
-  onlyInterested: boolean;
+  /** "Dölj mina egna inlägg" (only in the "Alla" view). */
   hideOwnPosts: boolean;
-  onlyOwnPosts: boolean;
-  /** Feed only ("Inlägg: Sparade"); the map ignores it. */
-  onlySaved: boolean;
-  /** Only posts the viewer has commented on (feed "Inlägg: Kommenterat" and the map; Trello #92). */
-  onlyCommented: boolean;
+  myList: MyList | null;
 }
 
 interface VersionedFilterPayload {
@@ -42,7 +46,7 @@ interface VersionedFilterPayload {
   data: MapFilterData;
 }
 
-const CURRENT_VERSION = 5;
+const CURRENT_VERSION = 6;
 const STORAGE_KEY = "map_filters";
 const LEGACY_KEY_V1 = "map_filters_v1";
 
@@ -50,11 +54,8 @@ const EMPTY: MapFilterData = {
   categories: [],
   conditions: [],
   itemTypes: [],
-  onlyInterested: false,
   hideOwnPosts: false,
-  onlyOwnPosts: false,
-  onlySaved: false,
-  onlyCommented: false,
+  myList: null,
 };
 
 /**
@@ -69,6 +70,22 @@ const MIGRATIONS: Array<{ to: number; run: (prev: any) => any }> = [
   { to: 4, run: (prev) => ({ ...prev, hideOwnPosts: false }) },
   // v4 -> v5: introduce `onlyOwnPosts` toggle (default off).
   { to: 5, run: (prev) => ({ ...prev, onlyOwnPosts: false }) },
+  // v5 -> v6: the four "whose posts" booleans become one `myList` (Trello #154).
+  {
+    to: 6,
+    run: (prev) => ({
+      ...prev,
+      myList: prev?.onlyOwnPosts
+        ? "posts"
+        : prev?.onlyInterested
+          ? "interested"
+          : prev?.onlyCommented
+            ? "commented"
+            : prev?.onlySaved
+              ? "saved"
+              : null,
+    }),
+  },
 ];
 
 const asStringArray = (v: unknown): string[] =>
@@ -78,11 +95,13 @@ const sanitiseData = (raw: any): MapFilterData => ({
   categories: asStringArray(raw?.categories),
   conditions: asStringArray(raw?.conditions),
   itemTypes: asStringArray(raw?.itemTypes),
-  onlyInterested: typeof raw?.onlyInterested === "boolean" ? raw.onlyInterested : false,
   hideOwnPosts: typeof raw?.hideOwnPosts === "boolean" ? raw.hideOwnPosts : false,
-  onlyOwnPosts: typeof raw?.onlyOwnPosts === "boolean" ? raw.onlyOwnPosts : false,
-  onlySaved: typeof raw?.onlySaved === "boolean" ? raw.onlySaved : false,
-  onlyCommented: typeof raw?.onlyCommented === "boolean" ? raw.onlyCommented : false,
+  myList: MY_LISTS.includes(raw?.myList) ? raw.myList : null,
+  // Kept through sanitising so the v5 -> v6 migration can read them.
+  ...(typeof raw?.onlyOwnPosts === "boolean" ? { onlyOwnPosts: raw.onlyOwnPosts } : {}),
+  ...(typeof raw?.onlyInterested === "boolean" ? { onlyInterested: raw.onlyInterested } : {}),
+  ...(typeof raw?.onlyCommented === "boolean" ? { onlyCommented: raw.onlyCommented } : {}),
+  ...(typeof raw?.onlySaved === "boolean" ? { onlySaved: raw.onlySaved } : {}),
 });
 
 const readRaw = (): { version: number; data: MapFilterData } | null => {
@@ -122,11 +141,8 @@ const dropUnknown = (data: MapFilterData, allowed: AllowedValues): MapFilterData
   itemTypes: allowed.itemTypes
     ? data.itemTypes.filter((c) => allowed.itemTypes!.includes(c))
     : data.itemTypes,
-  onlyInterested: data.onlyInterested,
   hideOwnPosts: data.hideOwnPosts,
-  onlyOwnPosts: data.onlyOwnPosts,
-  onlySaved: data.onlySaved,
-  onlyCommented: data.onlyCommented,
+  myList: data.myList,
 });
 
 /**

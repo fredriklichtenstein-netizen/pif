@@ -3,6 +3,7 @@ import {
   loadMapFilters,
   saveMapFilters,
   type MapFilterData,
+  type MyList,
 } from "@/utils/mapFiltersStorage";
 
 /**
@@ -18,11 +19,10 @@ interface FeedFiltersState extends MapFilterData {
   setCategories: (categories: string[]) => void;
   setConditions: (conditions: string[]) => void;
   setItemTypes: (itemTypes: string[]) => void;
-  setOnlyInterested: (value: boolean) => void;
   setHideOwnPosts: (value: boolean) => void;
-  setOnlyOwnPosts: (value: boolean) => void;
-  setOnlySaved: (value: boolean) => void;
-  setOnlyCommented: (value: boolean) => void;
+  /** "Alla" (null) or one of the viewer's own lists ("Mitt"). */
+  setMyList: (value: MyList | null) => void;
+  /** Clears the narrowing filters. Keeps the Alla/Mitt choice: that's a view, not a filter. */
   clearAll: () => void;
   /** Re-read the persisted payload (used by the cross-tab listener). */
   hydrate: () => void;
@@ -34,11 +34,8 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
   categories: initial.categories,
   conditions: initial.conditions,
   itemTypes: initial.itemTypes,
-  onlyInterested: initial.onlyInterested,
   hideOwnPosts: initial.hideOwnPosts,
-  onlyOwnPosts: initial.onlyOwnPosts,
-  onlySaved: initial.onlySaved,
-  onlyCommented: initial.onlyCommented,
+  myList: initial.myList,
 
   setCategories: (categories) => {
     set({ categories });
@@ -52,38 +49,16 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
     set({ itemTypes });
     persist(get());
   },
-  setOnlyInterested: (onlyInterested) => {
-    set({ onlyInterested });
-    persist(get());
-  },
   setHideOwnPosts: (hideOwnPosts) => {
     set({ hideOwnPosts });
     persist(get());
   },
-  setOnlyOwnPosts: (onlyOwnPosts) => {
-    set({ onlyOwnPosts });
-    persist(get());
-  },
-  setOnlySaved: (onlySaved) => {
-    set({ onlySaved });
-    persist(get());
-  },
-  setOnlyCommented: (onlyCommented) => {
-    set({ onlyCommented });
+  setMyList: (myList) => {
+    set({ myList });
     persist(get());
   },
   clearAll: () => {
-    const cleared: MapFilterData = {
-      categories: [],
-      conditions: [],
-      itemTypes: [],
-      onlyInterested: false,
-      hideOwnPosts: false,
-      onlyOwnPosts: false,
-      onlySaved: false,
-      onlyCommented: false,
-    };
-    set(cleared);
+    set({ categories: [], conditions: [], itemTypes: [], hideOwnPosts: false });
     persist(get());
   },
   hydrate: () => {
@@ -92,11 +67,8 @@ export const useFeedFiltersStore = create<FeedFiltersState>((set, get) => ({
       categories: fresh.categories,
       conditions: fresh.conditions,
       itemTypes: fresh.itemTypes,
-      onlyInterested: fresh.onlyInterested,
       hideOwnPosts: fresh.hideOwnPosts,
-      onlyOwnPosts: fresh.onlyOwnPosts,
-      onlySaved: fresh.onlySaved,
-      onlyCommented: fresh.onlyCommented,
+      myList: fresh.myList,
     });
   },
 }));
@@ -106,11 +78,8 @@ function persist(state: FeedFiltersState) {
     categories: state.categories,
     conditions: state.conditions,
     itemTypes: state.itemTypes,
-    onlyInterested: state.onlyInterested,
     hideOwnPosts: state.hideOwnPosts,
-    onlyOwnPosts: state.onlyOwnPosts,
-    onlySaved: state.onlySaved,
-    onlyCommented: state.onlyCommented,
+    myList: state.myList,
   });
 }
 

@@ -108,13 +108,9 @@ export function ProfilePostGrid({
   };
 
   const total = activeTab === "saved" ? count ?? posts?.length ?? 0 : totalCount ?? count ?? posts?.length ?? 0;
-  // Saved: the feed with "Inlägg: Sparade" chosen (the other scopes off).
+  // Saved: the feed's "Mitt → Sparade" list.
   const showAllSaved = () => {
-    const f = useFeedFiltersStore.getState();
-    f.setOnlyOwnPosts(false);
-    f.setOnlyInterested(false);
-    f.setOnlyCommented(false);
-    f.setOnlySaved(true);
+    useFeedFiltersStore.getState().setMyList("saved");
     onNavigate?.();
     navigate("/feed");
   };

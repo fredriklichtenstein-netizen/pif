@@ -2,7 +2,11 @@
 import type { Post } from "@/types/post";
 import { useMapInitialization } from "./useMapInitialization";
 import { MapMarkersLayer } from "./MapMarkersLayer";
-import { MapFiltersSheet } from "./MapFiltersSheet";
+import { PostFiltersSheet, type FilterSection } from "@/components/filters/PostFiltersSheet";
+import { QuickFilterRow } from "@/components/filters/QuickFilterRow";
+import { FilterChip } from "@/components/filters/FilterChip";
+import { MAP_MY_LISTS, MyListChips } from "@/components/filters/MyListChips";
+import type { MyList } from "@/utils/mapFiltersStorage";
 import { Button } from "@/components/ui/button";
 import { Locate, AlertCircle, RefreshCw, Plus, Minus, Compass } from "lucide-react";
 import { useEffect, useMemo, useState, memo } from "react";
@@ -16,6 +20,9 @@ import { useFeedFiltersStore } from "@/stores/feedFiltersStore";
 import { applyPostFilters } from "@/utils/postFilters";
 import { useMyInterestedIds } from "@/hooks/useMyInterestedIds";
 import { useMyCommentedIds } from "@/hooks/useMyCommentedIds";
+import { useMyLikedIds } from "@/hooks/useMyLikedIds";
+import { useMyPostsWithInterestIds } from "@/hooks/useMyPostsWithInterestIds";
+import { User } from "lucide-react";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import "./MapStyles.css";
 
@@ -51,39 +58,24 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
   const selectedCategories = useFeedFiltersStore((s) => s.categories);
   const selectedConditions = useFeedFiltersStore((s) => s.conditions);
   const selectedItemTypes = useFeedFiltersStore((s) => s.itemTypes);
-  const onlyInterested = useFeedFiltersStore((s) => s.onlyInterested);
   const hideOwnPosts = useFeedFiltersStore((s) => s.hideOwnPosts);
-  const onlyCommented = useFeedFiltersStore((s) => s.onlyCommented);
-  const setOnlyCommented = useFeedFiltersStore((s) => s.setOnlyCommented);
+  const storedMyList = useFeedFiltersStore((s) => s.myList);
   const setSelectedCategories = useFeedFiltersStore((s) => s.setCategories);
   const setSelectedConditions = useFeedFiltersStore((s) => s.setConditions);
   const setSelectedItemTypes = useFeedFiltersStore((s) => s.setItemTypes);
-  const setOnlyInterested = useFeedFiltersStore((s) => s.setOnlyInterested);
   const setHideOwnPosts = useFeedFiltersStore((s) => s.setHideOwnPosts);
+  const setMyList = useFeedFiltersStore((s) => s.setMyList);
   const clearAllFilters = useFeedFiltersStore((s) => s.clearAll);
 
   const { user } = useGlobalAuth();
+  // "Mitt" (Trello #154) is the same choice as the feed's; logged out it's off.
+  const myList: MyList | null = user ? storedMyList : null;
   const { ids: myInterestedIds } = useMyInterestedIds();
   const { ids: myCommentedIds } = useMyCommentedIds();
-
-  // "Mina visade intressen" and "Mina kommenterade" are one choice at a time,
-  // like "Inlägg" in the feed's Filtrera (shared store; Trello #92).
-  const chooseOnlyInterested = (v: boolean) => {
-    setOnlyInterested(v);
-    if (v) setOnlyCommented(false);
-  };
-  const chooseOnlyCommented = (v: boolean) => {
-    setOnlyCommented(v);
-    if (v) setOnlyInterested(false);
-  };
-
-  // Auto-disable the "interested only" filter on sign-out so a logged-out
-  // user never sees an empty map with a hidden invisible filter applied.
-  useEffect(() => {
-    if (!user && onlyInterested) setOnlyInterested(false);
-    if (!user && hideOwnPosts) setHideOwnPosts(false);
-    if (!user && onlyCommented) setOnlyCommented(false);
-  }, [user, onlyInterested, hideOwnPosts, onlyCommented, setOnlyInterested, setHideOwnPosts, setOnlyCommented]);
+  const { ids: myLikedIds } = useMyLikedIds();
+  const { ids: withInterestIds } = useMyPostsWithInterestIds(myList === "with_interest");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterFocus, setFilterFocus] = useState<FilterSection | null>(null);
 
   // Apply all filters including distance
   const finalFilteredPosts = applyPostFilters(
@@ -92,17 +84,24 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
       categories: selectedCategories,
       conditions: selectedConditions,
       itemTypes: selectedItemTypes,
-      onlyInterested,
-      hideOwnPosts,
-      onlyCommented,
+      hideOwnPosts: !!user && hideOwnPosts,
+      myList,
       currentUserId: user?.id ?? null,
     },
-    myInterestedIds,
-    undefined,
-    myCommentedIds,
+    {
+      interested: myInterestedIds,
+      commented: myCommentedIds,
+      saved: myLikedIds,
+      withInterest: withInterestIds ?? new Set<string>(),
+    },
   );
 
-
+  const activeCount =
+    (selectedItemTypes.length === 1 ? 1 : 0) +
+    (selectedCategories.length > 0 ? 1 : 0) +
+    (selectedConditions.length > 0 ? 1 : 0) +
+    (selectedDistance !== null ? 1 : 0) +
+    (user && !myList && hideOwnPosts ? 1 : 0);
 
   const handleClearFilters = () => {
     clearAllFilters();
@@ -252,79 +251,73 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
       
       {isMapReady && !error && map && (
         <>
-          {/* Quick type pills + Filtrera trigger — all in a single
-              top-left group so the top-right stays free for Mapbox's
-              NavigationControl (zoom / compass). The outer wrapper now
-              starts at the viewport top and uses a safe-area-aware top
-              padding so pills sit below the notch while the map remains
+          {/* Quick filters (Trello #154), the same row as the feed's. The
+              wrapper starts at the viewport top with a safe-area-aware
+              padding so the chips sit below the notch while the map stays
               visible behind the status bar. */}
-          <div className="absolute top-0 left-0 right-0 z-20 flex items-start gap-2 pointer-events-none pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
-            <div className="pointer-events-auto flex items-center gap-1 bg-background rounded-lg shadow-md p-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={guarded(() => setSelectedItemTypes([]))}
-                className={`text-xs px-3 ${
-                  selectedItemTypes.length === 0 || selectedItemTypes.length === 2
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                    : "hover:bg-accent"
-                }`}
-              >
-                {t("map_filters.all")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={guarded(() => setSelectedItemTypes(["offer"]))}
-                className={`text-xs px-3 ${
-                  selectedItemTypes.length === 1 && selectedItemTypes.includes("offer")
-                    ? "bg-teal-600 hover:bg-teal-700 text-white hover:text-white focus:text-white"
-                    : "hover:bg-teal-50 text-teal-700"
-                }`}
-              >
-                🎁 {t("map_filters.pifs")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={guarded(() => setSelectedItemTypes(["request"]))}
-                className={`text-xs px-3 ${
-                  selectedItemTypes.length === 1 && selectedItemTypes.includes("request")
-                    ? "bg-amber-500 hover:bg-amber-600 text-white hover:text-white focus:text-white"
-                    : "hover:bg-amber-50 text-amber-700"
-                }`}
-              >
-                ✨ {t("map_filters.wishes")}
-              </Button>
-
-            </div>
+          <div className="absolute top-0 left-0 right-0 z-20 space-y-2 pointer-events-none pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
             <div className="pointer-events-auto">
-              <MapFiltersSheet
-                posts={filteredPosts}
+              <QuickFilterRow
+                floating
+                onOpenSheet={(section) => {
+                  if (useRefreshSyncStore.getState().isRefreshing) return;
+                  setFilterFocus(section);
+                  setFiltersOpen(true);
+                }}
+                activeCount={activeCount}
+                selectedItemTypes={selectedItemTypes}
+                onItemTypeChange={guarded(setSelectedItemTypes)}
                 selectedCategories={selectedCategories}
-                onCategoryChange={guarded(setSelectedCategories)}
-                selectedConditions={selectedConditions}
-                onConditionChange={guarded(setSelectedConditions)}
-                
-                selectedDistance={selectedDistance}
-                onDistanceChange={guarded(setSelectedDistance)}
-                userLocation={locationTracking.userLocation}
-                onUserLocationChange={guarded((loc) => {
-                  if (loc) locationTracking.setManualLocation(loc);
-                  else locationTracking.goToMyLocation();
-                })}
-                onlyInterested={onlyInterested}
-                onOnlyInterestedChange={guarded(chooseOnlyInterested)}
-                onlyCommented={onlyCommented}
-                onOnlyCommentedChange={guarded(chooseOnlyCommented)}
-                hideOwnPosts={hideOwnPosts}
-                onHideOwnPostsChange={guarded(setHideOwnPosts)}
-                onResetAll={guarded(handleClearFilters)}
+                leading={
+                  user ? (
+                    <FilterChip
+                      floating
+                      active={!!myList}
+                      icon={<User className="h-4 w-4" />}
+                      onClick={guarded(() => setMyList(myList ? null : "posts"))}
+                    >
+                      {t("filters.view_mine", "Mitt")}
+                    </FilterChip>
+                  ) : null
+                }
               />
             </div>
+            {myList && (
+              <div className="pointer-events-auto">
+                <MyListChips
+                  floating
+                  lists={MAP_MY_LISTS}
+                  value={myList}
+                  onChange={guarded((v) => { if (v !== "drafts") setMyList(v); })}
+                />
+              </div>
+            )}
           </div>
 
-
+          <PostFiltersSheet
+            className="z-[70]"
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            focusSection={filterFocus}
+            selectedItemTypes={selectedItemTypes}
+            onItemTypeChange={guarded(setSelectedItemTypes)}
+            selectedDistance={selectedDistance}
+            onDistanceChange={guarded(setSelectedDistance)}
+            userLocation={locationTracking.userLocation}
+            onUserLocationChange={guarded((loc: [number, number] | null) => {
+              if (loc) locationTracking.setManualLocation(loc);
+              else locationTracking.goToMyLocation();
+            })}
+            selectedCategories={selectedCategories}
+            onCategoryChange={guarded(setSelectedCategories)}
+            selectedConditions={selectedConditions}
+            onConditionChange={guarded(setSelectedConditions)}
+            hideOwnPosts={user && !myList ? hideOwnPosts : undefined}
+            onHideOwnPostsChange={guarded(setHideOwnPosts)}
+            resultCount={finalFilteredPosts.length}
+            activeCount={activeCount}
+            onResetAll={guarded(handleClearFilters)}
+          />
 
           <DistanceRings
             map={map}
