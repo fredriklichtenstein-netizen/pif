@@ -256,7 +256,7 @@ BEGIN
           THEN EXISTS (SELECT 1 FROM public.comments c WHERE c.id = r.target_id) END AS comment_exists,
         CASE WHEN r.target_kind = 'message'
           THEN (SELECT msg.deleted_at IS NOT NULL FROM public.messages msg WHERE msg.id = r.target_id) END AS message_hidden,
-        CASE WHEN r.target_kind = message
+        CASE WHEN r.target_kind = 'message'
           THEN (SELECT msg.image_path FROM public.messages msg
                  WHERE msg.id = r.target_id AND msg.deleted_at IS NULL) END AS message_image_path,
         (SELECT coalesce(jsonb_agg(jsonb_build_object(
