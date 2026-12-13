@@ -52,7 +52,7 @@ const COPY = {
     lang: "sv",
     tips: "Tips",
     cta: "Öppna PIF",
-    footer: `Du får det här mejlet för att du har ett konto på PIF eller har anmält dig till vårt nyhetsbrev.`,
+    footer: `Du får det här mejlet för att du har ett konto i PIF eller har anmält dig till vårt nyhetsbrev.`,
     unsubscribe: "Avsluta prenumerationen",
   },
   en: {

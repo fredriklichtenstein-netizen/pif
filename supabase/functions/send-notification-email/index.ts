@@ -242,7 +242,7 @@ function buildEmail(type: string, data: Record<string, unknown>, unsubscribeUrl?
       subject: `Du har olästa meddelanden från ${otherName}`,
       html: wrapEmail(
         `<h2 style="font-size: 18px;">Olästa meddelanden</h2>
-         <p>Du har olästa meddelanden i en konversation med <strong>${escape(otherName)}</strong> på PIF.</p>`,
+         <p>Du har olästa meddelanden i en konversation med <strong>${escape(otherName)}</strong> i PIF.</p>`,
         `${APP_URL}/messages?conversation=${encodeURIComponent(conversationId)}`,
         "Öppna konversationen",
         unsubscribeUrl,
