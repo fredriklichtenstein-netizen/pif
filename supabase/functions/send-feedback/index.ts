@@ -214,7 +214,7 @@ serve(async (req) => {
       : "";
 
     const html = `
-      <h2>Ny ${escapeHtml(typeLabelSv.toLowerCase())} på PIF</h2>
+      <h2>Ny ${escapeHtml(typeLabelSv.toLowerCase())} i PIF</h2>
       <table cellpadding="6" style="border-collapse:collapse">
         <tr><td><strong>Typ</strong></td><td>${escapeHtml(typeLabelSv)}</td></tr>
         <tr><td><strong>Från</strong></td><td>${escapeHtml(displayName)}${senderEmail ? ` (${escapeHtml(senderEmail)})` : ""}</td></tr>
