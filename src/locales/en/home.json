@@ -29,5 +29,17 @@
     "check_connection": "Check your internet connection and try again.",
     "network_connection_problem": "Network connection problem",
     "cannot_connect_servers": "Cannot connect to servers. Check your connection."
+  },
+  "invite": {
+    "title": "Invite friends and neighbors",
+    "description": "The more people join, the more you can give and get close to each other. Share your link.",
+    "button": "Invite",
+    "share_title": "PIF – give and get from neighbors",
+    "share_text": "I give away and get things from neighbors on PIF. Join me!",
+    "copied": "Link copied",
+    "copied_hint": "Paste it in a message to the person you want to invite.",
+    "failed": "Couldn't share the link",
+    "joined_one": "1 person has joined through your link",
+    "joined_other": "{{count}} people have joined through your link"
   }
 }

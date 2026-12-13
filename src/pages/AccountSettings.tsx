@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { useWalkthroughStore } from "@/stores/walkthroughStore";
 import { useModerationStore } from "@/stores/moderationStore";
+import { InviteFriendsCard } from "@/components/invite/InviteFriendsCard";
 
 const SettingsSkeleton = () => (
   <div className="space-y-4">
@@ -118,6 +119,8 @@ export default function AccountSettings() {
                   </Button>
                 </CardContent>
               </Card>
+
+              <InviteFriendsCard className="rounded-lg border-border bg-card" />
 
               <Card>
                 <CardContent className="pt-6">

@@ -16,6 +16,7 @@ import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { HowItWorksSteps } from "@/components/home/HowItWorksSteps";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { useWalkthroughStore } from "@/stores/walkthroughStore";
+import { InviteFriendsCard } from "@/components/invite/InviteFriendsCard";
 
 export default function Home() {
   const { toast } = useToast();
@@ -232,6 +233,9 @@ export default function Home() {
               </div>
             </Button>
           </div>
+
+          {/* Invite friends (Trello D4), signed-in only */}
+          {user && <InviteFriendsCard />}
         </div>
       </div>
       

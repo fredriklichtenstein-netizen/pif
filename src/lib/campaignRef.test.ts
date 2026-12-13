@@ -16,6 +16,7 @@ describe("campaignRef", () => {
   it("reads a valid newsletter tag and ignores anything else", () => {
     expect(campaignFromSearch("?post=12&ref=nl-2026-11-welcome-external")).toBe("nl-2026-11-welcome-external");
     expect(campaignFromSearch("?ref=NL-2026-11")).toBe("nl-2026-11");
+    expect(campaignFromSearch("?ref=inv-bbdac8b195")).toBe("inv-bbdac8b195");
     expect(campaignFromSearch("?ref=facebook")).toBeNull();
     expect(campaignFromSearch("?ref=nl-<script>")).toBeNull();
     expect(campaignFromSearch("?post=12")).toBeNull();
