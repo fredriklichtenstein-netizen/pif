@@ -155,6 +155,16 @@ function render(cur: Stats, prev: Stats, weekNo: number, from: Date, to: Date) {
     const label = (CAMPAIGN_LABELS[k] ?? k).replace("via nyhetsbrev", "via nyhetsmejlet");
     row(label, fev(cur)[k] ?? 0, fev(prev)[k] ?? 0);
   }
+  // Invite links (?ref=inv-, Trello D4).
+  const iev = (s: Stats) => (s.invite_events && typeof s.invite_events === "object" ? (s.invite_events as Record<string, number>) : {});
+  const ievKeys = Array.from(new Set([...Object.keys(iev(cur)), ...Object.keys(iev(prev))]));
+  head("Inbjudningar");
+  row("Delade sin inbjudningslänk", num(cur, "invite_sharers"), num(prev, "invite_sharers"));
+  row("Kom in i appen via en inbjudan", num(cur, "invite_clicks"), num(prev, "invite_clicks"));
+  for (const k of ievKeys) {
+    const label = (CAMPAIGN_LABELS[k] ?? k).replace("via nyhetsbrev", "via inbjudan");
+    row(label, iev(cur)[k] ?? 0, iev(prev)[k] ?? 0);
+  }
   html += `</table><p style="margin-top:16px;color:#9ca3af;font-size:12px">Skickas varje måndag från PIF. Svara på mejlet för frågor.</p></div>`;
   return { title, html, text };
 }

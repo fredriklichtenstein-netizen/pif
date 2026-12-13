@@ -366,6 +366,15 @@ Resend broadcasts, one per language. Never call it "weekly" or name a weekday in
 - **Language** is per device. `useLanguageSeed` writes the shown language to `profiles.language`
   each session, so emails match what the user sees.
 
+## Invite friends (Trello D4, staging 2026-12-13)
+
+`InviteFriendsCard` (Home when signed in, Settings → Konto) shares `appOrigin()/?ref=inv-<code>`
+via the share sheet, or copies it (desktop, Android app). The code is random per person
+(`invite_codes`, server-only, migration `20261213100000_invites`); `get_my_invite()` returns the
+caller's code and how many signed up through it (a count, never who). Invite tags ride on campaign
+attribution (below): `record_campaign_touch` accepts `inv-`, drops unknown codes and one's own.
+`record_invite_share()` logs shares (`invite_shares`) for the weekly report's "Inbjudningar".
+
 ## Weekly key figures email (since 2026-11-27, Trello #135)
 
 - pg_cron `send-weekly-report` (Mondays 06:41 UTC) → `_send_weekly_report()` → one pg_net call
@@ -388,7 +397,7 @@ What people do in the app after clicking a newsletter link. Reported per campaig
 - **Links:** `scripts/newsletter.ts` adds `?ref=nl-<issue file name>` to every link into the app
   (logo, posts, button, text version). Feature-update emails (`send-notification-email`,
   broadcast mode) tag their app links `?ref=fa-<published_at date>` (since 2026-11-27, migration
-  `20261127200000_feature_email_tracking`). Only `(nl|fa)-[a-z0-9-]{1,60}` is accepted anywhere.
+  `20261127200000_feature_email_tracking`). Only `(nl|fa|inv)-[a-z0-9-]{1,60}` is accepted anywhere (`inv-` = invite links, D4).
 - **App:** `src/components/analytics/CampaignTracker.tsx` (mounted in `App.tsx`) picks the tag up
   on any route (also in-app deep links), keeps it on the device for 30 days
   (`src/lib/campaignRef.ts`, latest click wins), removes it from the URL, and once signed in calls
