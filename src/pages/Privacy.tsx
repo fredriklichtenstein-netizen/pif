@@ -156,6 +156,12 @@ function SwedishPolicy() {
         sammanlagda siffror per utskick, till exempel hur många som kom in i appen eller skapade ett
         konto efter ett visst utskick, för att förstå vilka utskick som gör nytta.
       </p>
+      <p className={p}>
+        Du kan bjuda in vänner med en personlig länk från startsidan eller Inställningar. Länken
+        innehåller en slumpad kod, inte ditt namn. Om någon öppnar din länk och skapar ett konto
+        inom 30 dagar räknar vi det på samma sätt som ovan, och du ser hur många som har gått med
+        via din länk – aldrig vilka.
+      </p>
 
       <h2 className={h2}>7. Åldersgräns</h2>
       <p className={p}>
@@ -185,7 +191,7 @@ function SwedishPolicy() {
         <br />Kontakta oss på: hej@pif.community
         <br />PIF App AB, Kristinebergs slottsväg 3, 112 14 Stockholm
       </div>
-      <p className="text-sm text-muted-foreground italic mt-8">Senast uppdaterad: november 2026</p>
+      <p className="text-sm text-muted-foreground italic mt-8">Senast uppdaterad: december 2026</p>
     </article>
   );
 }
@@ -332,6 +338,12 @@ function EnglishPolicy() {
         email, for example how many people came into the app or created an account after a given
         email, to understand which emails are useful.
       </p>
+      <p className={p}>
+        You can invite friends with a personal link from the home page or Settings. The link
+        contains a random code, not your name. If someone opens your link and creates an account
+        within 30 days, we count it in the same way as above, and you can see how many people have
+        joined through your link – never who.
+      </p>
 
       <h2 className={h2}>7. Age Restriction</h2>
       <p className={p}>
@@ -360,7 +372,7 @@ function EnglishPolicy() {
         <br />Contact us at: hej@pif.community
         <br />PIF App AB, Kristinebergs slottsväg 3, 112 14 Stockholm, Sweden
       </div>
-      <p className="text-sm text-muted-foreground italic mt-8">Last updated: November 2026</p>
+      <p className="text-sm text-muted-foreground italic mt-8">Last updated: December 2026</p>
     </article>
   );
 }
