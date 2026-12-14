@@ -237,8 +237,12 @@ export function usePostThreads(
       const allChatsClosed =
         thread.conversations.length > 0 && thread.conversations.every((c) => !!c.closed_at && !c.reopened_at);
       thread.ratingPending = pendingRatingIds.has(thread.key);
+      // A chat reopened after the post was done is active again (Trello #158).
+      const anyChatReopened = thread.conversations.some((c) => !!c.reopened_at);
       thread.isHistoric =
-        !thread.ratingPending && (isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0));
+        !thread.ratingPending &&
+        !anyChatReopened &&
+        (isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0));
       order(thread);
     }
 

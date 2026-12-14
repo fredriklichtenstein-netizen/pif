@@ -697,7 +697,12 @@
     "photo_unavailable": "The photo can't be shown",
     "photo_failed": "Could not send the photo",
     "photo_not_image": "Choose an image file",
-    "open_photo": "Show the photo full size"
+    "open_photo": "Show the photo full size",
+    "close_reopened": "Close the conversation",
+    "close_reopened_title": "Close the conversation again?",
+    "close_reopened_body": "Neither of you can write any more after that. The post isn't affected.",
+    "close_reopened_confirm": "Close",
+    "close_reopened_failed": "Couldn't close the conversation"
   },
   "map": {
     "show_in_feed": "Show in feed",

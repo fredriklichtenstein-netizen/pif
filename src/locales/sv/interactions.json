@@ -697,7 +697,12 @@
     "photo_unavailable": "Bilden kan inte visas",
     "photo_failed": "Kunde inte skicka bilden",
     "photo_not_image": "Välj en bildfil",
-    "open_photo": "Visa bilden i full storlek"
+    "open_photo": "Visa bilden i full storlek",
+    "close_reopened": "Stäng konversationen",
+    "close_reopened_title": "Stäng konversationen igen?",
+    "close_reopened_body": "Ingen av er kan skriva mer efter det. Inlägget påverkas inte.",
+    "close_reopened_confirm": "Stäng",
+    "close_reopened_failed": "Kunde inte stänga konversationen"
   },
   "map": {
     "show_in_feed": "Visa i flödet",
