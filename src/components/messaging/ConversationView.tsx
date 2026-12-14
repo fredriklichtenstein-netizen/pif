@@ -107,6 +107,8 @@ export function ConversationView({
   const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
   const [reopenComment, setReopenComment] = useState("");
   const [reopenBusy, setReopenBusy] = useState(false);
+  const [closeAgainOpen, setCloseAgainOpen] = useState(false);
+  const [closeAgainBusy, setCloseAgainBusy] = useState(false);
   const [respondBusy, setRespondBusy] = useState(false);
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -193,6 +195,12 @@ export function ConversationView({
     !!reopenRequestedBy && reopenRequestedBy !== currentUserId;
   const canRequestReopen =
     isClosed && reopenWindowOpen && !reopenedAt && !reopenRequestedBy;
+  // A reopened chat can be closed again by either person (Trello #159).
+  const canCloseAgain =
+    !!reopenedAt &&
+    (!!conversation?.closed_at ||
+      completion.pifStatus === "completed" ||
+      completion.pifStatus === "archived");
 
   const roleLabel = item
     ? isCurrentUserPiffer
@@ -514,6 +522,20 @@ export function ConversationView({
     }
   };
 
+  const handleCloseAgain = async () => {
+    setCloseAgainBusy(true);
+    try {
+      const res = await completion.closeReopened();
+      if (res.ok) {
+        setCloseAgainOpen(false);
+      } else {
+        toast({ variant: "destructive", title: t("messages.close_reopened_failed") });
+      }
+    } finally {
+      setCloseAgainBusy(false);
+    }
+  };
+
   const handleRespondReopen = (approve: boolean) => {
     setRespondBusy(true);
     // setTimeout, not requestAnimationFrame -- see handleWithdraw above.
@@ -828,15 +850,58 @@ export function ConversationView({
             ) : null}
           </div>
         ) : (
-          <EnhancedMessageInput
-            value={newMessage}
-            onChange={setNewMessage}
-            onSend={handleSendMessage}
-            allowImage
-            placeholder={t("messages.type_message")}
-          />
+          <>
+            {canCloseAgain && (
+              <div className="border-t px-4 pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => setCloseAgainOpen(true)}
+                  className="text-xs text-primary underline hover:text-primary/80"
+                >
+                  {t("messages.close_reopened")}
+                </button>
+              </div>
+            )}
+            <EnhancedMessageInput
+              value={newMessage}
+              onChange={setNewMessage}
+              onSend={handleSendMessage}
+              allowImage
+              placeholder={t("messages.type_message")}
+            />
+          </>
         )}
       </div>
+
+      {/* Close a reopened chat again */}
+      <Dialog open={closeAgainOpen} onOpenChange={setCloseAgainOpen}>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (typeof document !== "undefined") {
+              document.body.style.pointerEvents = "";
+            }
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("messages.close_reopened_title")}</DialogTitle>
+            <DialogDescription>{t("messages.close_reopened_body")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCloseAgainOpen(false)}
+              disabled={closeAgainBusy}
+            >
+              {t("common.cancel", "Avbryt")}
+            </Button>
+            <Button type="button" onClick={handleCloseAgain} disabled={closeAgainBusy}>
+              {t("messages.close_reopened_confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Reopen-request dialog */}
       <Dialog open={reopenDialogOpen} onOpenChange={setReopenDialogOpen}>

@@ -795,12 +795,12 @@ export function usePifCompletion(
         return { ok: false, error } as const;
       }
       const pick = (pif: string, wish: string) => (isRequest ? wish : pif);
+      // The requester sees their own comment too, so a reply has its
+      // context on both sides (Trello #158).
       await postPifSystemMessage(
         conversationId,
-        pick(
-          "Du har bett om att öppna konversationen igen. Väntar på svar.",
-          "Du har bett om att öppna konversationen igen. Väntar på svar.",
-        ),
+        "Du har bett om att öppna konversationen igen. Väntar på svar." +
+          (comment && comment.trim() ? ` Din kommentar: "${comment.trim()}"` : ""),
         { targetUserId: currentUserId ?? null },
       );
       await postPifSystemMessage(
@@ -857,6 +857,29 @@ export function usePifCompletion(
     [conversationId, isRequest],
   );
 
+  /** Close a reopened chat again (Trello #159). The post itself is untouched. */
+  const closeReopened = useCallback(async () => {
+    if (!conversationId) return { ok: false } as const;
+    if (!(await ensureSession("close_reopened_conversation"))) return { ok: false } as const;
+    const { data, error } = await (supabase.rpc as any)("close_reopened_conversation", {
+      p_conversation_id: conversationId,
+    });
+    if (error) {
+      console.error("close_reopened_conversation failed:", error);
+      return { ok: false, error } as const;
+    }
+    if (data) {
+      await postPifSystemMessage(conversationId, "Konversationen är stängd igen.");
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('pif:conversation-refetch', { detail: { conversationId } }));
+      window.dispatchEvent(new CustomEvent('pif:conversations-refresh'));
+    } catch {
+      /* no-op in non-DOM environments */
+    }
+    return { ok: true } as const;
+  }, [conversationId]);
+
   return {
     ...state,
     isRequest,
@@ -868,5 +891,6 @@ export function usePifCompletion(
     undoConfirmation,
     requestReopen,
     respondToReopen,
+    closeReopened,
   };
 }
