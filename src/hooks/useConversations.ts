@@ -168,6 +168,7 @@ export function useConversations() {
               id: conv.id, created_at: conv.created_at, updated_at: conv.updated_at,
               item_id: conv.item_id,
               closed_at: (conv as any).closed_at ?? null,
+              reopened_at: (conv as any).reopened_at ?? null,
               last_message_text: latest ?? conv.last_message_text,
               last_received_message_at: receivedAtByConv.get(String(conv.id)) ?? null,
               last_system_message_at: systemAtByConv.get(String(conv.id)) ?? null,
