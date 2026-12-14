@@ -795,6 +795,7 @@ function OptimizedFeedBody({
             hasMore={!!hasMore}
             isLoading={isLoadingMore || isRefreshing}
             onLoadMore={handleLoadMore}
+            loadedCount={posts.length}
           />
 
           {hasMore && (
