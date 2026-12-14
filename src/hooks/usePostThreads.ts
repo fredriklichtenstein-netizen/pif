@@ -239,10 +239,15 @@ export function usePostThreads(
       thread.ratingPending = pendingRatingIds.has(thread.key);
       // A chat reopened after the post was done is active again (Trello #158).
       const anyChatReopened = thread.conversations.some((c) => !!c.reopened_at);
+      // A request to reopen a chat waits for an answer, so it stays in view.
+      const reopenPending = thread.conversations.some((c) => !!c.reopen_requested_by);
+      // Nothing moves to Historik while something in it is unread (Fredrik, 2026-12-14).
       thread.isHistoric =
         !thread.ratingPending &&
         !anyChatReopened &&
-        (isTerminal(status) || (allChatsClosed && thread.unreadEvents === 0));
+        !reopenPending &&
+        thread.unread === 0 &&
+        (isTerminal(status) || allChatsClosed);
       order(thread);
     }
 
