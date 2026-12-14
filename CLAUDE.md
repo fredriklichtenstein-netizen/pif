@@ -262,7 +262,9 @@ the conversations once. Notification texts live in
 `src/lib/notificationDisplay.ts`. **Order** (Fredrik, 2026-11-29): active threads strictly by type, then
 newest first: 1) a message received from the other person (own messages don't count), 2) a
 comment, 3) anything else (system messages, other notifications). Past threads by `completed_at`,
-else `archived_at`, else when the chat closed.
+else `archived_at`, else when the chat closed. **A thread goes to Historik only when nothing in it is unread**, no chat
+in it is reopened and no reopen request waits (Fredrik, 2026-12-14, Trello #158). Either person
+can close a reopened chat again (`close_reopened_conversation`, #159).
 
 **Chat photos** (Trello #156, staging 2026-12-11, migration `20261211220000_chat_images`): one photo
 per message in the **private** bucket `chat-images` at `<conversation>/<sender>/<file>`,
