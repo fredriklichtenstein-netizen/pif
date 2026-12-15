@@ -270,7 +270,7 @@ export function FeedItemList({
               id={`post-${post.id}`}
               className={[
                 animationClass,
-                isTerminal ? 'opacity-75 relative' : '',
+                isTerminal ? 'relative' : '',
                 highlightedId === String(post.id)
                   ? 'rounded-lg ring-2 ring-primary ring-offset-2 transition-shadow'
                   : '',
@@ -285,11 +285,14 @@ export function FeedItemList({
                 </div>
               )}
               {isArchived && (
-                <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-muted text-muted-foreground text-xs font-medium shadow">
+                <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-amber-400 text-amber-950 text-xs font-medium shadow">
                   {t('feed.archived_badge', 'Arkiverad')}
                 </div>
               )}
-              {index < 3 || String(post.id) === scrollToPostId ? card : <LazyMount>{card}</LazyMount>}
+              {/* Non-active posts in greyscale; only the status label keeps its colour (Trello #160). */}
+              <div className={isTerminal ? 'grayscale opacity-80' : undefined}>
+                {index < 3 || String(post.id) === scrollToPostId ? card : <LazyMount>{card}</LazyMount>}
+              </div>
             </div>
           );
         })}
