@@ -96,11 +96,11 @@ export function PifCompletionBanner({
           <AlertDialogDescription>
             {otherAlreadyConfirmed
               ? pick(
-                  "Den andra parten har redan bekräftat. Detta markerar piffen som genomförd och stänger konversationen. Den kan öppnas igen inom 7 dagar genom en förfrågan till den andra parten.",
+                  "Den andra parten har redan bekräftat. Detta markerar piffen som genomförd och stänger konversationen. Den kan öppnas igen när som helst genom en förfrågan till den andra parten.",
                   "Den andra parten har redan bekräftat, så er del är klar. Önskan är öppen tills önskaren stänger den.",
                 )
               : pick(
-                  "Detta bekräftar din del av utbytet. När den andra parten också bekräftar markeras piffen som genomförd och konversationen stängs (kan öppnas igen inom 7 dagar genom en förfrågan).",
+                  "Detta bekräftar din del av utbytet. När den andra parten också bekräftar markeras piffen som genomförd och konversationen stängs (kan öppnas igen när som helst genom en förfrågan).",
                   "Detta bekräftar din del. När den andra parten också bekräftar är er del klar. Önskan är öppen tills önskaren stänger den.",
                 )}
           </AlertDialogDescription>
