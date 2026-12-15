@@ -278,14 +278,14 @@ export function FeedItemList({
               aria-hidden={isFading || undefined}
             >
               {isCompleted && !isArchived && (
-                <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-xs font-medium shadow">
+                <div className="pointer-events-none absolute top-4 right-12 z-10 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-xs font-medium shadow">
                   {post?.item_type === 'request'
                     ? t('feed.completed_wish', 'Uppfylld')
                     : t('feed.completed_pif', 'Piffad')}
                 </div>
               )}
               {isArchived && (
-                <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-amber-400 text-amber-950 text-xs font-medium shadow">
+                <div className="pointer-events-none absolute top-4 right-12 z-10 px-2 py-0.5 rounded-md bg-amber-400 text-amber-950 text-xs font-medium shadow">
                   {t('feed.archived_badge', 'Arkiverad')}
                 </div>
               )}
