@@ -143,21 +143,25 @@ export function SignInForm({
         <div className="rounded-md shadow-sm space-y-4">
           <div>
             <Label htmlFor="signin-email">{t("auth.email_label")}</Label>
-            <Input
-              id="signin-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                clearFormError();
-              }}
-              className="appearance-none relative block w-full px-3 py-2 border border-input placeholder-muted-foreground text-foreground rounded-md focus:outline-none focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-              placeholder={t("auth.enter_email")}
-              disabled={isLoading}
-            />
+            {/* "Senast använd" sits on the email field, where the credentials go. */}
+            <div className="relative">
+              <Input
+                id="signin-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFormError();
+                }}
+                className="appearance-none relative block w-full px-3 py-2 border border-input placeholder-muted-foreground text-foreground rounded-md focus:outline-none focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
+                placeholder={t("auth.enter_email")}
+                disabled={isLoading}
+              />
+              {lastUsed === "email" && <LastUsedBadge />}
+            </div>
           </div>
 
           <div>
@@ -194,8 +198,7 @@ export function SignInForm({
           </div>
         )}
 
-        <div className="relative">
-          {lastUsed === "email" && <LastUsedBadge />}
+        <div>
           <Button
             type="submit"
             className="w-full flex justify-center py-2 px-4 bg-green-500 hover:bg-green-600"
