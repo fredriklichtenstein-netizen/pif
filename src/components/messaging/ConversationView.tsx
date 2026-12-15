@@ -56,7 +56,6 @@ import type { Notification } from "@/hooks/useNotifications";
 import { ThreadEventRow } from "./ThreadEventRow";
 import type { LinkedChat } from "@/lib/linkedChats";
 
-const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const SELECTION_EVENT_TYPES = new Set(["receiver_selected", "helper_selected", "selection", "selection_made"]);
 
 const messageDraftKey = (conversationId: string) => `pif:message-draft:${conversationId}`;
@@ -183,13 +182,9 @@ export function ConversationView({
     }
   };
 
-  // The reopen-request option is only offered for a *completed* exchange
-  // (not archived), and only within 7 days of both parties confirming.
-  const completedAtMs = completion.completedAt ? new Date(completion.completedAt).getTime() : null;
-  const reopenWindowOpen =
-    completion.pifStatus === "completed" &&
-    completedAtMs !== null &&
-    Date.now() <= completedAtMs + REOPEN_WINDOW_MS;
+  // The reopen-request option is offered for a *completed* exchange (not
+  // archived), at any time after completion (Trello A3).
+  const reopenWindowOpen = completion.pifStatus === "completed";
   const isMyPendingReopenRequest = !!reopenRequestedBy && reopenRequestedBy === currentUserId;
   const isOtherPendingReopenRequest =
     !!reopenRequestedBy && reopenRequestedBy !== currentUserId;
