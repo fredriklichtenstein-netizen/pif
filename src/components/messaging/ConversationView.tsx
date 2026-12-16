@@ -778,7 +778,14 @@ export function ConversationView({
           role={role}
           pifferConfirmed={completion.pifferConfirmed}
           receiverConfirmed={completion.receiverConfirmed}
-          onConfirm={() => completion.confirmHandoff(role)}
+          onConfirm={async (thanks?: string) => {
+            // The thank-you goes first: a pif's chat closes once both have confirmed.
+            if (thanks) {
+              try { await sendMessage(thanks, null); } catch (e) { console.error("Thank-you message failed:", e); }
+            }
+            return completion.confirmHandoff(role);
+          }}
+          askThanks={isRequest ? role === "piffer" : role === "receiver"}
           onHardComplete={() => setRatingOpen(true)}
           onUndo={() => completion.undoConfirmation(role)}
           onCloseWish={isRequest && role === "piffer" ? () => setRatingOpen(true) : undefined}

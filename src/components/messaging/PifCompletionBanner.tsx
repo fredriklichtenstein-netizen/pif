@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Check, Loader2, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +19,8 @@ interface Props {
   role: PifRole;
   pifferConfirmed: boolean;
   receiverConfirmed: boolean;
-  onConfirm: () => Promise<unknown>;
+  /** Gets the optional thank-you text when askThanks is on (Trello C5). */
+  onConfirm: (thanks?: string) => Promise<unknown>;
   onHardComplete: () => void; // opens rating modal
   onUndo?: () => Promise<unknown>;
   /** Wish, wisher only: close the whole wish (complete_wish). Confirming one
@@ -25,6 +28,9 @@ interface Props {
   onCloseWish?: () => void;
   /** When true the underlying item is a wish (item_type='request'). */
   isRequest?: boolean;
+  /** The receiving side (a pif's receiver, a wisher confirming a helper) may
+   *  write an optional thank-you, sent as a chat message (Trello C5). */
+  askThanks?: boolean;
 }
 
 /**
@@ -40,7 +46,10 @@ export function PifCompletionBanner({
   onUndo,
   onCloseWish,
   isRequest = false,
+  askThanks = false,
 }: Props) {
+  const { t } = useTranslation();
+  const [thanks, setThanks] = useState("");
   const [busy, setBusy] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
@@ -57,7 +66,8 @@ export function PifCompletionBanner({
     setConfirmDialogOpen(false);
     setBusy(true);
     try {
-      await onConfirm();
+      await onConfirm(askThanks ? thanks.trim() || undefined : undefined);
+      setThanks("");
     } finally {
       setBusy(false);
     }
@@ -105,6 +115,22 @@ export function PifCompletionBanner({
                 )}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {askThanks && (
+          <div className="space-y-1.5">
+            <label htmlFor="handover-thanks" className="text-sm font-medium">
+              {t("ui.handover_thanks_label")}
+            </label>
+            <Textarea
+              id="handover-thanks"
+              value={thanks}
+              onChange={(e) => setThanks(e.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder={t(isRequest ? "ui.handover_thanks_placeholder_wish" : "ui.handover_thanks_placeholder_pif")}
+            />
+            <p className="text-xs text-muted-foreground">{t("ui.handover_thanks_hint")}</p>
+          </div>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Avbryt</AlertDialogCancel>
           <AlertDialogAction onClick={handleConfirm}>Bekräfta</AlertDialogAction>

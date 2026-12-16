@@ -65,6 +65,10 @@
     "mark_choose_pif_title": "Who got the pif?",
     "mark_choose_wish_title": "Who fulfilled the wish?",
     "mark_choose_pif_description": "Choose the receiver and tap “Mark as given away” next to them. Gave it to someone else? Choose “Given away outside the app”.",
-    "mark_choose_wish_description": "Tap “Mark as fulfilled” next to each person who helped you. When you're done: “Close the wish”. Fulfilled some other way? Choose “Fulfilled outside the app”."
+    "mark_choose_wish_description": "Tap “Mark as fulfilled” next to each person who helped you. When you're done: “Close the wish”. Fulfilled some other way? Choose “Fulfilled outside the app”.",
+    "handover_thanks_label": "Send a thank-you (optional)",
+    "handover_thanks_placeholder_pif": "E.g. Thank you so much, it will come in handy!",
+    "handover_thanks_placeholder_wish": "E.g. Thanks for your help!",
+    "handover_thanks_hint": "Sent as a message in your chat."
   }
 }
