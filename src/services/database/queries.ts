@@ -56,7 +56,7 @@ export class OptimizedQueries {
             id, title, description, images, location_public, coordinates_public,
             category, condition, user_id, pif_status, item_type,
             created_at, archived_at, archived_reason, measurements, image_crops,
-            visibility_radius_km, can_meet_elsewhere
+            visibility_radius_km, can_meet_elsewhere, completed_at, stale_reminder_stage
           `);
 
         if (options.itemId != null) {
