@@ -156,10 +156,14 @@ export function ItemCardGallery({ images, imageCrops = [], title, category, item
               gets longer so a long one still fits those two rows on a narrow
               screen instead of being cut off after a few characters — the
               uppercase + tracking-wide display face is wide, so the thresholds
-              are deliberately conservative. line-clamp-2 is the final backstop
-              for titles that predate the input's maxLength. */}
+              are deliberately conservative. Titles over 28 characters may use
+              three rows: measured on 360-375 px phones, 45-50 characters need
+              three even at the smallest size (Trello E3, 2026-12-16). The clamp
+              is the final backstop. */}
           <h2
-            className={`order-2 text-white font-display font-bold tracking-wide drop-shadow-md uppercase line-clamp-2 break-words ${
+            className={`order-2 text-white font-display font-bold tracking-wide drop-shadow-md uppercase break-words ${
+              title.length <= 28 ? "line-clamp-2" : "line-clamp-3"
+            } ${
               title.length <= 18
                 ? "text-3xl"
                 : title.length <= 28
