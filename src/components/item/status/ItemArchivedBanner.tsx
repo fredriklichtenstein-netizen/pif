@@ -13,7 +13,7 @@ export function ItemArchivedBanner({ reason, archivedAt }: ItemArchivedBannerPro
   const timeAgo = archivedAt ? formatRelativeTime(new Date(archivedAt)) : null;
 
   return (
-    <div className="bg-yellow-50 p-2 flex items-center gap-2 text-sm text-amber-700">
+    <div data-archived-banner className="bg-yellow-50 p-2 pr-24 flex items-center gap-2 text-sm text-amber-700">
       <Archive className="h-4 w-4" />
       <span>
         {timeAgo

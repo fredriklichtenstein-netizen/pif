@@ -270,7 +270,7 @@ export function FeedItemList({
               id={`post-${post.id}`}
               className={[
                 animationClass,
-                isTerminal ? 'relative' : '',
+                isTerminal ? 'relative group' : '',
                 highlightedId === String(post.id)
                   ? 'rounded-lg ring-2 ring-primary ring-offset-2 transition-shadow'
                   : '',
@@ -285,7 +285,7 @@ export function FeedItemList({
                 </div>
               )}
               {isArchived && (
-                <div className="pointer-events-none absolute top-4 right-12 z-10 px-2 py-0.5 rounded-md bg-amber-400 text-amber-950 text-xs font-medium shadow">
+                <div className="pointer-events-none absolute top-4 right-12 group-has-[[data-archived-banner]]:top-2 group-has-[[data-archived-banner]]:right-2 z-10 px-2 py-0.5 rounded-md bg-amber-400 text-amber-950 text-xs font-medium shadow">
                   {t('feed.archived_badge', 'Arkiverad')}
                 </div>
               )}
