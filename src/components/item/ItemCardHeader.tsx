@@ -180,6 +180,7 @@ export function ItemCardHeader({
         window.dispatchEvent(new CustomEvent('pif:conversations-refresh'));
       } catch (e) { console.error('undo completion refresh failed', e); }
       toast({ title: t(isWish ? 'ui.undo_completion_done_wish' : 'ui.undo_completion_done_pif') });
+      setShowUndoDialog(false);
       onDeleteSuccess?.();
     } catch (err: any) {
       console.error('Undo completion failed', err);
@@ -320,7 +321,10 @@ export function ItemCardHeader({
           )}
         </div>
         
-        <DropdownMenu>
+        {/* Not modal: a modal menu sets pointer-events: none on <body>, and a dialog
+            opened from it while it closes restores that value on close, leaving the
+            page unclickable (bottom nav dead after "Ångra piffad"). */}
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
               <MoreVertical className="h-4 w-4" />
@@ -432,11 +436,9 @@ export function ItemCardHeader({
             <AlertDialogCancel disabled={isUndoing}>{t('common.cancel', 'Avbryt')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={isUndoing}
-              onClick={() => {
-                // Let the dialog close fully before the feed reloads under it:
-                // unmounting it while open left pointer-events: none on <body>,
-                // so the bottom nav stopped responding.
-                setTimeout(() => { void handleUndoCompletion(); }, 300);
+              onClick={(e) => {
+                e.preventDefault();
+                void handleUndoCompletion();
               }}
             >
               {t('ui.undo_completion_confirm')}
