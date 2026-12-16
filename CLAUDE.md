@@ -231,9 +231,37 @@ The feed shows active and non-active (archived/completed) posts together by defa
 logged-in users; "Dölj ej aktiva" in Filtrera hides the non-active ones. In the feed data path
 (`useOptimizedFeed`, `getOptimizedPosts`, `getPosts`, `fetchFeedTypeCounts`) the flag is
 `includeInactive` = "include non-active alongside active" — there is no archived-only mode any
-more. The toolbar is just Filtrera + sort, with removable chips for active filters; "Inlägg"
-(alla / mina / visat intresse / utkast) in Filtrera is one choice over `onlyOwnPosts`/
-`onlyInterested` (shared with the map) and the drafts view.
+more.
+
+**Filters (since 2026-12-11, Trello #154):** the feed and the map share one filter sheet
+(`src/components/filters/PostFiltersSheet.tsx`) and a quick-chip row (`QuickFilterRow`: Filter,
+Piffar, Önskningar, Avstånd, Kategori). The top view is **Alla | Mitt**; "Mitt" shows "Mina listor"
+(`MyListChips`, type `MyList` in `src/utils/mapFiltersStorage.ts`): Mina inlägg, Med intresse
+(one's own posts that others want), Visat intresse, Kommenterat, Sparade, plus Utkast in the feed.
+A Mitt list shows no all-posts type counts. The old "Inlägg" choice in Filtrera is gone.
+
+**Non-active posts** (Trello #160): archived and completed posts are greyscale in the feed with
+only the status label in colour (archived amber). On the owner's archived post the label sits in
+the corner of the archive note (`data-archived-banner`). Card titles (max 50 characters) use two
+lines up to 28 characters and three above that (Trello E3, `ItemCardGallery`), so 45–50
+characters aren't cut off on 360–375 px phones.
+
+**Undo a completed post** (Trello #161, 2026-12-16, migrations `20261216090000_undo_completion` +
+`20261216150000_undo_completion_pif_chat_closed`): "Ångra piffad/uppfylld" in the owner's ⋯ menu
+within 30 days of `completed_at` → `undo_completion(item)`. The post is active again and the stale
+clock restarts. Pif: the chosen receiver goes back in the queue, the handover flags and ratings are
+cleared, and **the chats stay closed** until `select_receiver` picks that person again (Fredrik).
+Wish: helpers stay chosen with their confirmations kept (Fredrik: "keep as is"), ratings cleared,
+chats reopened. Whoever was chosen is notified (`completion_undone`). After 30 days it raises `undo_window_expired`; a moderator-archived post is still blocked by the
+`moderator_archived` guard. The post menu is `<DropdownMenu modal={false}>`: a modal Radix menu that opens an AlertDialog
+leaves `body { pointer-events: none }` behind after the dialog closes, which killed the bottom nav.
+Keep it non-modal. The feed select (`src/services/database/queries.ts`) carries `completed_at` and
+`stale_reminder_stage` for this menu; a field the card needs must be added there too.
+
+**Handover thank-you** (Trello C5, 2026-12-16): the receiving side (a pif's receiver, a wisher
+confirming a helper) gets an optional "Skicka ett tack (valfritt)" field in the confirm dialog
+(`PifCompletionBanner`, prop `askThanks`). It is sent as their own chat message **after** the
+confirmation, so the system note comes first (Fredrik). Chat only, one per helper; no DB change.
 
 **Stale posts** (`_process_stale_items()`, cron `process-stale-items` 06:00 UTC; since 2026-11-22,
 migration `20261122140000_stale_items_selected_receiver`): reminders at 7/14/21/28 days and
@@ -264,7 +292,14 @@ newest first: 1) a message received from the other person (own messages don't co
 comment, 3) anything else (system messages, other notifications). Past threads by `completed_at`,
 else `archived_at`, else when the chat closed. **A thread goes to Historik only when nothing in it is unread**, no chat
 in it is reopened and no reopen request waits (Fredrik, 2026-12-14, Trello #158). Either person
-can close a reopened chat again (`close_reopened_conversation`, #159).
+can close a reopened chat again (`close_reopened_conversation`, #159). **Reopen lifecycle**
+(Trello A3, 2026-12-15, migration `20261215120000_reopen_lifecycle`): a completed post's chat can be
+asked open again at any time (`request_conversation_reopen`, no 7-day window); a reopened chat with
+no messages for 30 days closes by itself (`_close_idle_reopened_conversations`, cron
+`close-idle-reopened-chats` 06:10 UTC, note in the chat). Functions that set
+`conversations.closed_at = NULL`: `select_receiver`, `select_wish_helper`, `undo_completion` (wishes
+only). The DB does not refuse a message to a closed chat (the insert policy only checks the sender);
+the app hides the input.
 
 **Chat photos** (Trello #156, staging 2026-12-11, migration `20261211220000_chat_images`): one photo
 per message in the **private** bucket `chat-images` at `<conversation>/<sender>/<file>`,
