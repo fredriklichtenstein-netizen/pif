@@ -779,11 +779,14 @@ export function ConversationView({
           pifferConfirmed={completion.pifferConfirmed}
           receiverConfirmed={completion.receiverConfirmed}
           onConfirm={async (thanks?: string) => {
-            // The thank-you goes first: a pif's chat closes once both have confirmed.
-            if (thanks) {
+            // The confirmation's system note comes first, then the thank-you
+            // (Fredrik 2026-12-16). A closed chat still accepts it: nothing in
+            // the database refuses messages to a closed conversation.
+            const res = await completion.confirmHandoff(role);
+            if (thanks && (res as { ok?: boolean })?.ok !== false) {
               try { await sendMessage(thanks, null); } catch (e) { console.error("Thank-you message failed:", e); }
             }
-            return completion.confirmHandoff(role);
+            return res;
           }}
           askThanks={isRequest ? role === "piffer" : role === "receiver"}
           onHardComplete={() => setRatingOpen(true)}
