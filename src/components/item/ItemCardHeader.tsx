@@ -19,6 +19,19 @@ import { clearPostsCache } from "@/services/posts/optimized";
 import { formatRelativeTime } from "@/utils/formatDate";
 import { BlockUserMenuItem } from "@/components/blocking/BlockUserMenuItem";
 import { keepItemOpen } from "@/lib/keepItemOpen";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+/** The owner can undo a completion within this many days (Trello #161). */
+const UNDO_COMPLETION_DAYS = 30;
 
 interface ItemCardHeaderProps {
   postedBy: {
@@ -47,6 +60,8 @@ interface ItemCardHeaderProps {
   itemType?: "offer" | "request";
   /** Set once the stale-item reminder cron has sent at least one nudge; shows the "keep open" action. */
   staleReminderStage?: number;
+  /** items.completed_at; "Ångra piffad/uppfylld" is offered for 30 days after it. */
+  completedAt?: string;
   handleBookmark?: () => void;
   handleShare?: () => void;
   handleReport?: (e: React.MouseEvent) => void;
@@ -69,6 +84,7 @@ export function ItemCardHeader({
   isCompleted = false,
   itemType,
   staleReminderStage = 0,
+  completedAt,
   handleBookmark,
   handleShare,
   handleReport,
@@ -85,6 +101,15 @@ export function ItemCardHeader({
   const isWish = itemType === "request";
   const [isRestoring, setIsRestoring] = useState(false);
   const [isKeepingOpen, setIsKeepingOpen] = useState(false);
+  const [showUndoDialog, setShowUndoDialog] = useState(false);
+  const [isUndoing, setIsUndoing] = useState(false);
+  const completedAtMs = completedAt ? new Date(completedAt).getTime() : NaN;
+  const canUndoCompletion =
+    isOwner &&
+    isCompleted &&
+    !isArchived &&
+    !isNaN(completedAtMs) &&
+    Date.now() - completedAtMs < UNDO_COMPLETION_DAYS * 24 * 60 * 60 * 1000;
   const { handleShare: shareItem } = useItemSharing(String(itemId));
   const isAuthenticated = !!session?.user;
   const queryClient = useQueryClient();
@@ -138,6 +163,38 @@ export function ItemCardHeader({
     }
   };
   
+  const handleUndoCompletion = async () => {
+    if (isUndoing) return;
+    setIsUndoing(true);
+    try {
+      const numericId = typeof itemId === 'number' ? itemId : parseInt(String(itemId), 10);
+      const { error } = await (supabase as any).rpc('undo_completion', { p_item_id: numericId });
+      if (error) throw error;
+      try {
+        clearPostsCache();
+        queryClient.removeQueries({ queryKey: ['posts', 'optimized'] });
+        queryClient.invalidateQueries({ queryKey: ['posts'] });
+        document.dispatchEvent(new CustomEvent('item-operation-success', {
+          detail: { itemId: numericId, operationType: 'restore' },
+        }));
+        window.dispatchEvent(new CustomEvent('pif:conversations-refresh'));
+      } catch (e) { console.error('undo completion refresh failed', e); }
+      toast({ title: t(isWish ? 'ui.undo_completion_done_wish' : 'ui.undo_completion_done_pif') });
+      setShowUndoDialog(false);
+      onDeleteSuccess?.();
+    } catch (err: any) {
+      console.error('Undo completion failed', err);
+      const expired = /undo_window_expired/.test(String(err?.message ?? ''));
+      toast({
+        title: t('ui.undo_completion_failed'),
+        description: expired ? t('ui.undo_completion_expired') : err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUndoing(false);
+    }
+  };
+
   const handleKeepOpenClick = async () => {
     if (isKeepingOpen) return;
     setIsKeepingOpen(true);
@@ -297,6 +354,12 @@ export function ItemCardHeader({
                   </>
                 ) : (
                   <>
+                    {canUndoCompletion && (
+                      <DropdownMenuItem onClick={() => setShowUndoDialog(true)} className="text-primary">
+                        <RotateCcw className="mr-2 h-4 w-4" />
+                        <span>{t(isWish ? 'ui.undo_completion_wish' : 'ui.undo_completion_pif')}</span>
+                      </DropdownMenuItem>
+                    )}
                     {!isCompleted && (
                       <DropdownMenuItem onClick={() => setShowGivenAwayDialog(true)} className="text-primary">
                         <CheckCircle2 className="mr-2 h-4 w-4" />
@@ -355,6 +418,31 @@ export function ItemCardHeader({
         isArchived={isArchived}
         archiveOnly={!isArchived}
       />
+
+      <AlertDialog open={showUndoDialog} onOpenChange={(open) => !isUndoing && setShowUndoDialog(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t(isWish ? 'ui.undo_completion_title_wish' : 'ui.undo_completion_title_pif')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(isWish ? 'ui.undo_completion_body_wish' : 'ui.undo_completion_body_pif')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isUndoing}>{t('common.cancel', 'Avbryt')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isUndoing}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleUndoCompletion();
+              }}
+            >
+              {t('ui.undo_completion_confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <MarkGivenAwayDialog
         itemId={itemId}

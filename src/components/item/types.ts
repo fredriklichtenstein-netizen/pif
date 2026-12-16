@@ -37,6 +37,8 @@ export interface ItemCardProps {
   can_meet_elsewhere?: boolean;
   /** Set once the stale-item reminder cron has sent at least one nudge; shows the "keep open" action. */
   stale_reminder_stage?: number;
+  /** items.completed_at; the owner can undo a completion within 30 days (#161). */
+  completed_at?: string;
   onOperationSuccess?: () => void;
   /** Server-provided counts to seed UI before per-card hooks load. */
   likesCount?: number;

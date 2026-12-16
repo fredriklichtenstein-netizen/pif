@@ -28,6 +28,7 @@ export function ItemCardWrapper({
   archived_reason,
   can_meet_elsewhere,
   stale_reminder_stage,
+  completed_at,
   onOperationSuccess,
   showOwnerTint = false,
 }: ItemCardProps) {
@@ -138,6 +139,7 @@ export function ItemCardWrapper({
         archived_reason={archived_reason}
         can_meet_elsewhere={can_meet_elsewhere}
         stale_reminder_stage={stale_reminder_stage}
+        completed_at={completed_at}
         realtimeError={realtimeError}
         handleRefresh={handleRefresh}
         parsedCoordinates={parsedCoordinates}

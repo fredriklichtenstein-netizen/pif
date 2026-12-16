@@ -104,6 +104,9 @@ export interface Post {
   status: string;
   archived_at?: string | null;
   archived_reason?: string | null;
+  completed_at?: string | null;
+  /** Stale-post reminders sent so far; > 0 shows "Behåll aktiv". */
+  stale_reminder_stage?: number;
   /** Shows the "Kan mötas upp" badge on the card. */
   can_meet_elsewhere?: boolean;
   likesCount: number;
