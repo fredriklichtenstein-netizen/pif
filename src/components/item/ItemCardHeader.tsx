@@ -180,7 +180,6 @@ export function ItemCardHeader({
         window.dispatchEvent(new CustomEvent('pif:conversations-refresh'));
       } catch (e) { console.error('undo completion refresh failed', e); }
       toast({ title: t(isWish ? 'ui.undo_completion_done_wish' : 'ui.undo_completion_done_pif') });
-      setShowUndoDialog(false);
       onDeleteSuccess?.();
     } catch (err: any) {
       console.error('Undo completion failed', err);
@@ -433,9 +432,11 @@ export function ItemCardHeader({
             <AlertDialogCancel disabled={isUndoing}>{t('common.cancel', 'Avbryt')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={isUndoing}
-              onClick={(e) => {
-                e.preventDefault();
-                void handleUndoCompletion();
+              onClick={() => {
+                // Let the dialog close fully before the feed reloads under it:
+                // unmounting it while open left pointer-events: none on <body>,
+                // so the bottom nav stopped responding.
+                setTimeout(() => { void handleUndoCompletion(); }, 300);
               }}
             >
               {t('ui.undo_completion_confirm')}
