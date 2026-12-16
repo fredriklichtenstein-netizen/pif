@@ -32,6 +32,7 @@ export function ItemCardWrapperContent({
   archived_reason,
   can_meet_elsewhere,
   stale_reminder_stage,
+  completed_at,
   realtimeError,
   handleRefresh,
   parsedCoordinates,
@@ -96,6 +97,7 @@ export function ItemCardWrapperContent({
           isCompleted={pif_status === "completed"}
           itemType={item_type}
           staleReminderStage={stale_reminder_stage}
+          completedAt={completed_at}
           handleBookmark={handleBookmark}
           handleShare={handleShare}
           handleReport={handleReportClick}

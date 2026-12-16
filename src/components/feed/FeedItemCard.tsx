@@ -70,6 +70,8 @@ function FeedItemCardComponent({ post, onItemOperationSuccess }: FeedItemCardPro
           archived_at={post.archived_at}
           pif_status={post.status}
           archived_reason={post.archived_reason}
+          completed_at={post.completed_at ?? undefined}
+          stale_reminder_stage={post.stale_reminder_stage}
           can_meet_elsewhere={post.can_meet_elsewhere}
           likesCount={post.likesCount}
           commentsCount={post.commentsCount}

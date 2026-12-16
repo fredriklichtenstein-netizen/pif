@@ -65,6 +65,8 @@ export const transformPostData = (
     status: item.pif_status || item.status || '',
     archived_at: item.archived_at ?? null,
     archived_reason: item.archived_reason ?? null,
+    completed_at: item.completed_at ?? null,
+    stale_reminder_stage: item.stale_reminder_stage ?? 0,
     can_meet_elsewhere: !!item.can_meet_elsewhere,
     likesCount: interactionCounts.likesCount,
     interestsCount: interactionCounts.interestsCount,
