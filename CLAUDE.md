@@ -567,6 +567,20 @@ It is not a second product — no native-only features or UI.
   Notification switches in Settings save on flip (no save button). The feed refetches posts and
   active posts' counts when the app/tab returns after >=20 s (`src/lib/onAppResume.ts`), because
   realtime is paused while iOS has the app in the background.
+- **App icon badge** (Trello #162, 2026-12-17, migration `20261217120000_app_badge_count`): the
+  number on the app icon is the bottom nav's Inbox sum (unread notifications + unread chat
+  messages), computed by `_app_badge_count(user)` (service role only). `send-push` puts it in each
+  push (APNs `aps.badge`, FCM `notification_count`) **only for builds that can clear it** —
+  `BADGE_MIN_BUILD` = iOS 9 / Android 40, read from `push_devices.app_version` "2.0.0 (N)";
+  older builds would keep a stale number forever. In the app, `MainNav` sets it via
+  `src/native/appBadge.ts` (`@capawesome/capacitor-badge` 8.x — 9.x needs Capacitor 9; Badging
+  API on the web) once both counts have loaded, so a launch never flashes 0. Pixel launchers show
+  only a dot, not a number. Confirmed on an iPhone (TestFlight build 9).
+- **Android signing (Fredrik signs, the password never leaves him):** `./gradlew bundleRelease`
+  (`JAVA_HOME=/opt/homebrew/opt/openjdk@21`), then the full-path
+  `/opt/homebrew/opt/openjdk@21/bin/jarsigner -keystore ~/pif-keys/pif-upload.jks` — plain
+  `jarsigner` fails with "Unable to locate a Java Runtime". iOS: if `xcodebuild -exportArchive`
+  fails with "Failed to Use Accounts", `open` the `.xcarchive` and upload from Organizer.
 - **Store releases only — no live-update service.** Installed apps keep running old web code until
   the user updates, so:
   - **DB and edge-function changes are additive first.** Never drop or rename an `items` column,
