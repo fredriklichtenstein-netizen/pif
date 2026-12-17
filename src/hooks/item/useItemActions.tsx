@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthCheck } from "../item/utils/authCheck";
 import { useTranslation } from "react-i18next";
 import { SHARE_ORIGIN } from "@/lib/shareOrigin";
+import { shareLink } from "@/lib/shareLink";
 
 export const useItemActions = () => {
   const { toast } = useToast();
@@ -25,13 +26,8 @@ export const useItemActions = () => {
       ? `${SHARE_ORIGIN}/item/${itemId}`
       : window.location.href;
     try {
-      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        await navigator.share({
-          title: 'Check out this item on PIF',
-          url,
-        });
-        return;
-      }
+      const result = await shareLink({ title: t('interactions.share_title', 'Kolla in det här i PIF'), url });
+      if (result !== 'unavailable') return;
       await navigator.clipboard.writeText(url);
       toast({
         title: t('interactions.link_copied', 'Länk kopierad till urklipp!'),

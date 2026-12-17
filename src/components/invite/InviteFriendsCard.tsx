@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { appOrigin } from "@/lib/appOrigin";
 import { cn } from "@/lib/utils";
+import { shareLink } from "@/lib/shareLink";
 
 interface MyInvite {
   code: string;
@@ -53,15 +54,11 @@ export function InviteFriendsCard({ className }: { className?: string }) {
     const text = t("invite.share_text");
     setBusy(true);
     try {
-      if (typeof navigator.share === "function") {
-        try {
-          await navigator.share({ title: t("invite.share_title"), text, url });
-          void (supabase.rpc as any)("record_invite_share");
-          return;
-        } catch (error) {
-          if ((error as Error)?.name === "AbortError") return;
-          // Share sheet unavailable (e.g. not allowed here): copy instead.
-        }
+      const result = await shareLink({ title: t("invite.share_title"), text, url });
+      if (result === "cancelled") return;
+      if (result === "shared") {
+        void (supabase.rpc as any)("record_invite_share");
+        return;
       }
       await navigator.clipboard.writeText(`${text} ${url}`);
       void (supabase.rpc as any)("record_invite_share");
