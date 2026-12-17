@@ -47,6 +47,8 @@ interface ItemCardHeaderProps {
    *  time stamp at the top of every post." */
   createdAt?: string;
   distanceText?: string;
+  /** Which of the post's places the distance is to (0 = main; Trello #148). */
+  mapPlace?: number;
   location?: string;
   coordinates?: {
     lat: number;
@@ -76,6 +78,7 @@ export function ItemCardHeader({
   itemTitle,
   createdAt,
   distanceText,
+  mapPlace = 0,
   location,
   coordinates,
   isOwner,
@@ -238,7 +241,7 @@ export function ItemCardHeader({
 
   const handleLocationClick = () => {
     if (itemId) {
-      navigate(`/map?item=${itemId}`);
+      navigate(mapPlace > 0 ? `/map?item=${itemId}&place=${mapPlace}` : `/map?item=${itemId}`);
     }
   };
 

@@ -56,6 +56,7 @@ export const transformPostData = (
     imageCrops,
     location: item.location_public || '',
     coordinates: parsedCoordinates,
+    places: Array.isArray(item.places) ? item.places : [],
     visibilityRadiusKm,
     postedBy: {
       ...extractedUser,

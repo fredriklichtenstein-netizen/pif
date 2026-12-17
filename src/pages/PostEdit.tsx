@@ -57,6 +57,10 @@ function PostEdit() {
         // usePostFormState expects coordinates as { x: lng, y: lat }.
         const { fetchItemPrivateLocation } = await import("@/services/items/privateLocation");
         const priv = await fetchItemPrivateLocation(parseInt(id, 10));
+        // Extra places (Trello #148); null if they can't be read, so saving
+        // the edit leaves them as they are.
+        const { fetchMyItemPlaces } = await import("@/services/items/places");
+        const extraPlaces = await fetchMyItemPlaces(parseInt(id, 10)).catch(() => null);
 
         let normalizedCoordinates: { x: number; y: number } | null = null;
         if (priv?.coordinates) {
@@ -72,6 +76,7 @@ function PostEdit() {
           pickup_instructions: priv?.pickupInstructions ?? "",
           phone: priv?.phone ?? "",
           coordinates: normalizedCoordinates,
+          extra_places: extraPlaces,
         });
       } catch (err: any) {
         console.error("Error fetching item:", err);

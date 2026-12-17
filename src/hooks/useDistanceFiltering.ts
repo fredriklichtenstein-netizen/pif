@@ -1,6 +1,6 @@
 
 import { useState, useMemo, useCallback } from 'react';
-import { calculateDistance } from '@/utils/distance';
+import { nearestDistance } from '@/utils/postPoints';
 import { useGlobalAuth } from '@/hooks/useGlobalAuth';
 import type { Post } from '@/types/post';
 
@@ -48,12 +48,9 @@ export const useDistanceFiltering = ({ posts, userLocation }: UseDistanceFilteri
       if (radius == null || !userLocation) return true;
       const ownerId = (post as any).postedBy?.id ?? (post as any).user_id;
       if (currentUserId && ownerId === currentUserId) return true;
-      if (!post.coordinates) return false;
-      const { lng, lat } = post.coordinates;
-      if (typeof lng !== 'number' || typeof lat !== 'number') return false;
-      const [userLng, userLat] = userLocation;
-      const distance = calculateDistance(userLng, userLat, lng, lat);
-      return !isNaN(distance) && distance <= radius;
+      // A post at several places (Trello #148) counts from its nearest one.
+      const distance = nearestDistance(post, userLocation);
+      return distance !== null && distance <= radius;
     };
 
     const radiusFiltered = posts.filter(withinPosterRadius);
@@ -62,24 +59,8 @@ export const useDistanceFiltering = ({ posts, userLocation }: UseDistanceFilteri
       return radiusFiltered;
     }
     const filtered = radiusFiltered.filter(post => {
-      if (!post.coordinates) {
-        return false;
-      }
-
-      const { lng, lat } = post.coordinates;
-      if (typeof lng !== 'number' || typeof lat !== 'number') {
-        return false;
-      }
-
-      // Use corrected coordinate order: lng, lat
-      const [userLng, userLat] = userLocation;
-      const distance = calculateDistance(userLng, userLat, lng, lat);
-      const withinDistance = !isNaN(distance) && distance <= selectedDistance;
-
-      if (!withinDistance) {
-      }
-
-      return withinDistance;
+      const distance = nearestDistance(post, userLocation);
+      return distance !== null && distance <= selectedDistance;
     });
     return filtered;
   }, [posts, userLocation, selectedDistance, currentUserId]);
@@ -89,21 +70,7 @@ export const useDistanceFiltering = ({ posts, userLocation }: UseDistanceFilteri
       return posts.map(post => ({ ...post, distance: null }));
     }
 
-    const [userLng, userLat] = userLocation;
-
-    return posts.map(post => {
-      if (!post.coordinates) {
-        return { ...post, distance: null };
-      }
-
-      const { lng, lat } = post.coordinates;
-      if (typeof lng !== 'number' || typeof lat !== 'number') {
-        return { ...post, distance: null };
-      }
-
-      const distance = calculateDistance(userLng, userLat, lng, lat);
-      return { ...post, distance: isNaN(distance) ? null : distance };
-    });
+    return posts.map(post => ({ ...post, distance: nearestDistance(post, userLocation) }));
   }, [posts, userLocation]);
 
   return {

@@ -126,6 +126,20 @@
     "saved_heading": "Saved",
     "saved_empty": "You haven't saved any posts yet. Tap Save on a post to find it here.",
     "posts_wish": "Wish",
-    "posts_show_all": "See all in the feed ({{count}})"
+    "posts_show_all": "See all in the feed ({{count}})",
+    "saved_addresses_title": "My other addresses",
+    "saved_addresses_intro": "Save up to 3 more addresses, e.g. work or a summer house. A post can then be at several places at once.",
+    "saved_addresses_private": "Only you see the address and its name. Others see only the area, as with your PIF address.",
+    "saved_addresses_add": "Add address",
+    "saved_addresses_edit": "Edit address",
+    "saved_addresses_label": "Name",
+    "saved_addresses_label_placeholder": "E.g. Work or Summer house",
+    "saved_addresses_address": "Address",
+    "saved_addresses_pickup": "Pickup at this address (optional)",
+    "saved_addresses_saved": "Address saved",
+    "saved_addresses_error": "Could not save the address",
+    "saved_addresses_max": "Max {{count}} addresses",
+    "saved_addresses_delete_title": "Delete {{label}}?",
+    "saved_addresses_delete_body": "Posts already at this address stay there until you change them."
   }
 }

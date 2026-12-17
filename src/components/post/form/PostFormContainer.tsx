@@ -99,7 +99,7 @@ export function PostFormContainer({
   // An opened draft always has content, so compare it with the draft as it
   // was loaded instead -- in the shape that would be saved, so form-only
   // details don't count as changes.
-  const savedShape = JSON.stringify(buildItemFields(formData));
+  const savedShape = JSON.stringify([buildItemFields(formData), formData.extraPlaces ?? null]);
   const loadedDraftShapeRef = useRef(savedShape);
   const hasUnsavedChanges = isDraftMode ? savedShape !== loadedDraftShapeRef.current : hasContent;
   const { data: myDrafts } = useMyDrafts();

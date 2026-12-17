@@ -643,7 +643,10 @@
     "complete_wish_modal_submit": "Stäng önskan",
     "awaiting_finish_btn_wish": "Slutför",
     "rate_wisher_context": "Önskan: {{title}}",
-    "rate_receiver_context": "Pif: {{title}}"
+    "rate_receiver_context": "Pif: {{title}}",
+    "select_place_title": "Vilken adress ska mottagaren få?",
+    "select_place_none": "Ingen adress nu – vi bestämmer i chatten",
+    "select_place_hint": "Mottagaren får bara den adress du väljer, med dess portkod, våning och instruktioner."
   },
   "comments": {
     "welcome_message": "Välkommen till vår cirkulära ekonomi! Dela saker du inte längre behöver och hitta skatter som andra delar."

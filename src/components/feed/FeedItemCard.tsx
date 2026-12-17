@@ -55,6 +55,7 @@ function FeedItemCardComponent({ post, onItemOperationSuccess }: FeedItemCardPro
           imageCrops={post.imageCrops}
           location={post.location}
           coordinates={coordinates}
+          places={post.places}
           category={post.category}
           condition={post.condition}
           item_type={normalizedItemType}

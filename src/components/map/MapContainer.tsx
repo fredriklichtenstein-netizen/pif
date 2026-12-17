@@ -33,9 +33,11 @@ interface MapContainerProps {
   posts: Post[];
   onPostClick: (postId: string) => void;
   targetItemId?: string | null;
+  /** Which of the target post's places to show (0 = main; Trello #148). */
+  targetPlace?: number;
 }
 
-export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemId }: MapContainerProps) => {
+export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemId, targetPlace = 0 }: MapContainerProps) => {
   const { mapContainer, map, isMapReady, error, retryInitialization } = useMapInitialization(mapboxToken);
   const isRefreshing = useRefreshSyncStore((s) => s.isRefreshing);
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -190,12 +192,16 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
   useEffect(() => {
     if (!isMapReady || !map || !targetItemId || !posts.length) return;
     const targetPost = posts.find(post => post.id === targetItemId);
-    
-    if (!targetPost?.coordinates) {
+    // The feed's distance link names the nearest of the post's places.
+    const targetCoords = targetPlace > 0
+      ? (targetPost as any)?.places?.find((p: any) => p.position === targetPlace)?.coordinates ?? targetPost?.coordinates
+      : targetPost?.coordinates;
+
+    if (!targetCoords) {
       return;
     }
     
-    const { lng, lat } = targetPost.coordinates;
+    const { lng, lat } = targetCoords;
     
     if (typeof lng !== 'number' || typeof lat !== 'number' || isNaN(lng) || isNaN(lat)) {
       console.error("🚨 [MapContainer] Invalid coordinates for target post:", { lng, lat });
@@ -210,7 +216,7 @@ export const MapContainer = memo(({ mapboxToken, posts, onPostClick, targetItemI
     } catch (error) {
       console.error("🚨 [MapContainer] Error during flyTo:", error);
     }
-  }, [isMapReady, map, targetItemId, posts]);
+  }, [isMapReady, map, targetItemId, targetPlace, posts]);
 
   return (
     <div className="map-container">

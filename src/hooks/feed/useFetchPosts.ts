@@ -7,6 +7,7 @@ import { DEMO_MODE } from "@/config/demoMode";
 import { MOCK_POSTS } from "@/data/mockPosts";
 import { useTranslation } from "react-i18next";
 import { extractCoordinates } from "@/utils/coordinates/coordinateExtractor";
+import { fetchPublicPlaces } from "@/services/items/places";
 import { getItemPublicSelect } from "@/services/items/publicColumns";
 import { useInitialCountsStore } from "@/stores/initialCountsStore";
 import { useAuthStore } from "@/hooks/auth/authStore";
@@ -138,7 +139,8 @@ export function useFetchPosts(options = { includeArchived: false }) {
           .order('created_at', { ascending: false });
       }
 
-      const { data: rawData, error } = await query;
+      // Extra places (Trello #148) load alongside: the map shows a pin at each.
+      const [{ data: rawData, error }, placesById] = await Promise.all([query, fetchPublicPlaces()]);
       // types.ts is a stub (Database = any); rows arrive untyped.
       const data = rawData as any[] | null;
 
@@ -164,6 +166,7 @@ export function useFetchPosts(options = { includeArchived: false }) {
           images: item.images,
           location: (item as any).location_public,
           coordinates: extractCoordinates((item as any).coordinates_public),
+          places: placesById.get(String(item.id)) || [],
           visibilityRadiusKm: typeof (item as any).visibility_radius_km === 'number'
             ? (item as any).visibility_radius_km
             : null,

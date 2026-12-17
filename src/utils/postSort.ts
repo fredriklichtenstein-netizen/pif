@@ -1,4 +1,4 @@
-import { calculateDistance } from "@/utils/distance";
+import { nearestDistance } from "@/utils/postPoints";
 import type { Post } from "@/types/post";
 
 export type FeedSortMode = "recent" | "distance";
@@ -42,12 +42,8 @@ export function sortPosts(
   const [userLng, userLat] = userLocation;
 
   const withDistance = posts.map((post, index) => {
-    const coords = post.coordinates;
-    let distance: number | null = null;
-    if (coords && typeof coords.lng === "number" && typeof coords.lat === "number") {
-      const d = calculateDistance(userLng, userLat, coords.lng, coords.lat);
-      distance = Number.isNaN(d) ? null : d;
-    }
+    // Nearest of the post's places (Trello #148).
+    const distance = nearestDistance(post, [userLng, userLat]);
     return { post, distance, index };
   });
 

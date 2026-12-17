@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { PostFormData } from "@/types/post";
 import { buildItemFields } from "@/services/items/itemFields";
+import { draftPlacesPayload } from "@/services/items/places";
 
 /**
  * Drafts and scheduled posts live in `item_drafts` (owner-only RLS), never in
@@ -32,6 +33,8 @@ export interface ItemDraft {
   pickup_floor: number | null;
   preferred_time_window: string | null;
   phone: string | null;
+  /** Extra places (Trello #148), copied into item_places on publish. */
+  extra_places?: unknown;
   scheduled_at: string | null;
   publish_error: string | null;
   created_at: string;
@@ -71,6 +74,7 @@ export async function saveDraft(
   scheduledAt?: Date | null,
 ): Promise<number> {
   const row: Record<string, unknown> = { ...buildItemFields(formData) };
+  if (formData.extraPlaces) row.extra_places = draftPlacesPayload(formData.extraPlaces);
   // Drafts may be saved with nothing filled in yet; keep empty strings out of
   // the DB so the "missing fields" check sees them as missing.
   for (const key of ["title", "category", "condition", "description", "location"]) {
@@ -159,6 +163,7 @@ export function draftToInitialData(draft: ItemDraft) {
     pickup_instructions: draft.pickup_instructions ?? "",
     preferred_time_window: draft.preferred_time_window ?? "",
     phone: draft.phone ?? "",
+    extra_places: draft.extra_places ?? [],
   };
 }
 
