@@ -30,6 +30,21 @@ const APNS_HOSTS = {
 } as const;
 type ApnsEnv = keyof typeof APNS_HOSTS;
 
+// App icon badge (Trello #162): each push carries the user's unread total
+// (public._app_badge_count, the same sum as the Inbox badge). Only builds that
+// also clear the badge in the app get it, or the number would never go away.
+const BADGE_MIN_BUILD = { ios: 9, android: 40 } as const;
+
+function buildNumber(appVersion: string | null): number {
+  const m = /\((\d+)\)\s*$/.exec(appVersion ?? "");
+  return m ? Number(m[1]) : 0;
+}
+
+function wantsBadge(d: { platform: string; app_version: string | null }): boolean {
+  const min = BADGE_MIN_BUILD[d.platform as keyof typeof BADGE_MIN_BUILD];
+  return min !== undefined && buildNumber(d.app_version) >= min;
+}
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
@@ -138,6 +153,7 @@ async function sendFcm(
   title: string,
   text: string,
   url: string,
+  badge: number | null,
 ): Promise<{ status: number; errorCode?: string }> {
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
@@ -149,7 +165,10 @@ async function sendFcm(
           token: deviceToken,
           notification: { title, body: text },
           data: { url },
-          android: { priority: "high" },
+          android: {
+            priority: "high",
+            ...(badge !== null ? { notification: { notification_count: badge } } : {}),
+          },
         },
       }),
     },
@@ -228,14 +247,22 @@ serve(async (req) => {
 
     const { data: devices, error } = await admin
       .from("push_devices")
-      .select("id, token, platform, environment")
+      .select("id, token, platform, environment, app_version")
       .eq("user_id", userId);
     if (error) throw error;
+
+    let badge: number | null = null;
+    if ((devices ?? []).some(wantsBadge)) {
+      const { data: n, error: badgeError } = await admin.rpc("_app_badge_count", { p_user_id: userId });
+      if (badgeError) console.error("send-push: badge count failed:", badgeError.message);
+      else if (typeof n === "number") badge = Math.max(0, n);
+    }
 
     const payload = {
       aps: { alert: { title, body: text }, sound: "default" },
       url,
     };
+    const badgePayload = badge === null ? payload : { ...payload, aps: { ...payload.aps, badge } };
 
     let sent = 0;
     let removed = 0;
@@ -250,7 +277,7 @@ serve(async (req) => {
           console.error("send-push:", e instanceof Error ? e.message : e);
           continue;
         }
-        const r = await sendFcm(sa, fcmToken, d.token, title, text, url);
+        const r = await sendFcm(sa, fcmToken, d.token, title, text, url, wantsBadge(d) ? badge : null);
         if (r.status === 200) {
           sent++;
         } else if (r.errorCode === "UNREGISTERED" || (r.status === 400 && r.errorCode === "INVALID_ARGUMENT")) {
@@ -265,10 +292,11 @@ serve(async (req) => {
       jwt ??= await apnsJwt(keyP8!, keyId!, teamId);
       const first: ApnsEnv = d.environment === "sandbox" ? "sandbox" : "production";
       let env = first;
-      let r = await sendApns(env, d.token, jwt, topic, payload);
+      const p = wantsBadge(d) ? badgePayload : payload;
+      let r = await sendApns(env, d.token, jwt, topic, p);
       if (r.status === 400 && r.reason === "BadDeviceToken") {
         env = first === "production" ? "sandbox" : "production";
-        r = await sendApns(env, d.token, jwt, topic, payload);
+        r = await sendApns(env, d.token, jwt, topic, p);
         if (r.status === 200) {
           await admin.from("push_devices").update({ environment: env }).eq("id", d.id);
         }
