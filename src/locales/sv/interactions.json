@@ -129,6 +129,7 @@
     "recovery_failed_description": "Försök att uppdatera sidan manuellt",
     "feed_update_error": "Fel vid uppdatering av flödet. Försök att uppdatera.",
     "link_copied": "Länk kopierad",
+    "share_title": "Kolla in det här i PIF",
     "link_copied_description": "Länken har kopierats till urklipp",
     "copy_failed": "Kunde inte kopiera länk",
     "copy_failed_description": "Försök med ett annat delningssätt",

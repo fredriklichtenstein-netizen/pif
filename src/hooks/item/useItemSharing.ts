@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from 'react-i18next';
 import { SHARE_ORIGIN } from '@/lib/shareOrigin';
+import { shareLink } from '@/lib/shareLink';
 
 export const useItemSharing = (itemId: string) => {
   const { toast } = useToast();
@@ -19,14 +20,9 @@ export const useItemSharing = (itemId: string) => {
     setIsSharing(true);
 
     try {
-      // Mobile: use native Web Share API when available
-      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        await navigator.share({
-          title: 'Check out this item on PIF',
-          url: shareUrl,
-        });
-        return;
-      }
+      // Native apps and mobile browsers: the system share sheet
+      const result = await shareLink({ title: t('interactions.share_title', 'Kolla in det här i PIF'), url: shareUrl });
+      if (result !== 'unavailable') return;
 
       // Desktop: copy to clipboard silently
       await navigator.clipboard.writeText(shareUrl);

@@ -129,6 +129,7 @@
     "recovery_failed_description": "Please try refreshing the page manually",
     "feed_update_error": "Error updating feed. Please try refreshing.",
     "link_copied": "Link copied",
+    "share_title": "Check this out on PIF",
     "link_copied_description": "Link has been copied to clipboard",
     "copy_failed": "Failed to copy link",
     "copy_failed_description": "Please try another sharing method",
