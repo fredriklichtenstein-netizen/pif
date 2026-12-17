@@ -9,6 +9,8 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useUnreadMessagesCount } from "@/hooks/useUnreadMessagesCount";
 import { resolveDisplayName } from "@/utils/displayName";
 import { FeedbackButton } from "@/components/feedback/FeedbackTab";
+import { useEffect } from "react";
+import { setAppBadge } from "@/native/appBadge";
 
 export function MainNav() {
   const location = useLocation();
@@ -17,9 +19,21 @@ export function MainNav() {
   const { t } = useTranslation();
   const { profile: cachedProfile } = useCachedProfile(user?.id);
   const avatarUrl = useCachedAvatarSrc(cachedProfile?.avatar_url ?? null);
-  const { unreadCount: unreadNotifications } = useNotifications();
-  const { unreadMessagesCount } = useUnreadMessagesCount();
+  const {
+    unreadCount: unreadNotifications,
+    isLoading: notificationsLoading,
+    fetchError: notificationsError,
+  } = useNotifications();
+  const { unreadMessagesCount, hasFreshLastRead } = useUnreadMessagesCount();
   const combinedUnread = user ? unreadNotifications + unreadMessagesCount : 0;
+
+  // App icon badge (Trello #162): same number as the Inbox badge below. Only
+  // once both counts have loaded, so a launch doesn't wipe the push's badge
+  // with a provisional 0; signing out clears it.
+  const badgeReady = initialized && (!user || (!notificationsLoading && !notificationsError && hasFreshLastRead));
+  useEffect(() => {
+    if (badgeReady) void setAppBadge(combinedUnread);
+  }, [badgeReady, combinedUnread]);
 
   const isActive = (path: string) => location.pathname === path;
   const isProfileActive = isActive("/profile") || isActive("/account-settings");
