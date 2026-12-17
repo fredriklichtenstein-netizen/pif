@@ -173,7 +173,16 @@
       "incomplete_summary": "Something's missing before you can publish. We've taken you to the step that needs completing.",
       "step_incomplete_summary": "Please fill in what's missing in this step first."
     },
-    "map_pick_hint": "Tap the map to pick a location, or drag the pin."
+    "map_pick_hint": "Tap the map to pick a location, or drag the pin.",
+    "places_title": "Also available at",
+    "places_title_wish": "Also search near",
+    "places_hint": "The pif shows on the map at each place you tick. When you choose a receiver, you decide which address they get.",
+    "places_hint_wish": "The wish shows on the map at each place you tick.",
+    "places_pif_address": "PIF address",
+    "places_none": "You have no other addresses saved.",
+    "places_none_link": "Add them in your profile",
+    "places_max": "Max {{count}} more places.",
+    "places_save_failed": "The post was saved, but the extra places could not be. Try again by editing the post."
   },
   "drafts": {
     "page_title": "Drafts & scheduled",

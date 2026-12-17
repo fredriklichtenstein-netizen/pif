@@ -1,6 +1,8 @@
 
 import { useEffect, useMemo } from 'react';
 import { calculateDistance, formatDistance } from '@/utils/distance';
+import { nearestPoint } from '@/utils/postPoints';
+import type { PostPlace } from '@/services/items/places';
 import { useLocationStorage } from '@/components/map/location/useLocationStorage';
 import { useLiveLocationStore } from '@/stores/liveLocationStore';
 
@@ -51,4 +53,25 @@ export const useDistanceCalculation = (coordinates: Coordinates | null): string 
       return '';
     }
   }, [coordinates, storage, liveLocation]);
+};
+
+/**
+ * The post's point nearest to the viewer (Trello #148): its main place or one
+ * of its extra places. Same location source as useDistanceCalculation.
+ * `position` is 0 for the main place.
+ */
+export const useNearestPlace = (
+  coordinates: Coordinates | null | undefined,
+  places: PostPlace[] | undefined,
+): { coordinates: Coordinates | null; position: number } => {
+  const storage = useLocationStorage();
+  const liveLocation = useLiveLocationStore((s) => s.location);
+
+  return useMemo(() => {
+    if (!places || places.length === 0) return { coordinates: coordinates ?? null, position: 0 };
+    const userLocation = liveLocation ?? storage.getStoredLocation();
+    const nearest = nearestPoint({ coordinates: coordinates ?? null, places }, userLocation ?? null);
+    if (!nearest) return { coordinates: coordinates ?? null, position: 0 };
+    return { coordinates: nearest.point.coordinates, position: nearest.point.position };
+  }, [coordinates, places, liveLocation, storage]);
 };

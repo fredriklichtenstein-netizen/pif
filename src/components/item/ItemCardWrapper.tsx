@@ -17,6 +17,7 @@ export function ItemCardWrapper({
   imageCrops = [],
   location,
   coordinates,
+  places,
   category,
   condition,
   item_type,
@@ -143,6 +144,7 @@ export function ItemCardWrapper({
         realtimeError={realtimeError}
         handleRefresh={handleRefresh}
         parsedCoordinates={parsedCoordinates}
+        places={places}
         handleReportClick={handleReportClick}
         handleEdit={handleEdit}
         handleDeleteClick={handleDeleteClick}

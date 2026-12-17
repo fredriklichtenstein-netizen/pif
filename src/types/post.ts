@@ -1,3 +1,4 @@
+import type { PostPlace, ExtraPlaceInput } from "@/services/items/places";
 /**
  * Square preview-frame region chosen for a given image, as fractions
  * (0-1) of that image's own dimensions. Display-only metadata — never
@@ -58,6 +59,11 @@ export interface PostFormData {
   /** Share the pif's location with the selected receiver as its pickup address. */
   share_pickup_address?: boolean;
   phone?: string;
+  /**
+   * Extra places (Trello #148), max 3, each a copy of a saved address with its
+   * pickup details. undefined = not loaded (editing): leave the stored ones be.
+   */
+  extraPlaces?: (ExtraPlaceInput & { label?: string })[];
 }
 
 export interface PickupProfileDefaults {
@@ -93,6 +99,8 @@ export interface Post {
   imageCrops?: (ImageCrop | null)[];
   location: string;
   coordinates: { lat: number; lng: number } | null;
+  /** Extra places (Trello #148): offset points + areas only. See utils/postPoints. */
+  places?: PostPlace[];
   /** Max distance (km) from this item's location at which it's visible to other users. null/undefined = unlimited. */
   visibilityRadiusKm?: number | null;
   postedBy: {

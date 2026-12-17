@@ -12,6 +12,7 @@ import { DEMO_USER } from "@/data/mockUser";
 import { useTranslation } from "react-i18next";
 import { clearPostsCache } from "@/services/posts/optimized";
 import { buildItemFields } from "@/services/items/itemFields";
+import { saveItemPlaces } from "@/services/items/places";
 import { DRAFTS_QUERY_KEY, draftErrorKey, publishDraft, saveDraft } from "@/services/drafts";
 import { DRAFTS_FEED_PATH, feedPostPath } from "@/lib/feedLinks";
 
@@ -123,6 +124,17 @@ export function usePostFormSubmission(initialData?: any) {
           code: result.error.code
         });
         throw result.error;
+      }
+      // Extra places (Trello #148). A draft carried them into publish_draft
+      // already. The post itself is saved, so a failure here only warns.
+      if (!initialData?.draftId && itemId != null && formData.extraPlaces
+          && (initialData?.id || formData.extraPlaces.length > 0)) {
+        try {
+          await saveItemPlaces(itemId, formData.extraPlaces);
+        } catch (placesError) {
+          console.error("Saving extra places failed:", placesError);
+          toast({ title: t('post.places_save_failed'), variant: "destructive" });
+        }
       }
       // Clear secondary feed caches before invalidating; otherwise the
       // publisher can navigate to /feed and get a stale cached first page

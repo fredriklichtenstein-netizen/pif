@@ -162,6 +162,7 @@ export default function Map() {
                 posts={posts}
                 onPostClick={handlePostClick}
                 targetItemId={targetItemId}
+                targetPlace={Number(searchParams.get('place')) || 0}
               />
             </SlideIn>
           </div>

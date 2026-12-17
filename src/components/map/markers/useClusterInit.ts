@@ -3,6 +3,7 @@ import mapboxgl from "mapbox-gl";
 import Supercluster from "supercluster";
 import type { Post } from "@/types/post";
 import type { EnhancedPost, PointFeature } from "./types";
+import { postPoints } from "@/utils/postPoints";
 
 interface UseClusterInitArgs {
   map: mapboxgl.Map;
@@ -77,14 +78,15 @@ export function useClusterInit({
       // redrawn with Math.random() on every render, so averaging a handful of
       // page loads recovered the exact address. Do not reintroduce a
       // client-side offset — it cannot protect data the client already holds.
-      const enhancedPosts = validPosts.map((post) => {
-        const { lng, lat } = post.coordinates;
-        return {
+      // One pin per place: a post at several places (Trello #148) shows at
+      // each of them, all opening the same post.
+      const enhancedPosts = validPosts.flatMap((post) =>
+        postPoints(post).map(({ coordinates: { lng, lat } }) => ({
           post,
           originalCoordinates: { lng, lat },
           privacyCoordinates: { lng, lat },
-        };
-      });
+        }))
+      );
 
       // A newer posts array arrived mid-run — drop this stale pass entirely.
       if (cancelled) return;
@@ -122,15 +124,16 @@ export function useClusterInit({
         && sessionStorage.getItem('map_session_initialized');
 
       if (targetItemId) {
-        const targetPost = enhancedPosts.find(
-          (ep) => ep.post.id === targetItemId
-        );
-        if (targetPost) {
+        // The feed's distance link may name one of the post's places
+        // (?place=N, Trello #148); MapContainer flies there too.
+        const post = validPosts.find((p) => p.id === targetItemId);
+        const place = Number(new URLSearchParams(window.location.search).get("place")) || 0;
+        const target = post
+          ? postPoints(post).find((pt) => pt.position === place) ?? postPoints(post)[0]
+          : undefined;
+        if (target) {
           map.flyTo({
-            center: [
-              targetPost.privacyCoordinates.lng,
-              targetPost.privacyCoordinates.lat,
-            ],
+            center: [target.coordinates.lng, target.coordinates.lat],
             zoom: 15,
             duration: 2000,
           });

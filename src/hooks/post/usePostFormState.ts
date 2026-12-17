@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+import { placesFromDraft } from "@/services/items/places";
 import { useSearchParams } from "react-router-dom";
 import type { PostFormData, PickupProfileDefaults } from "@/types/post";
 import { fetchMyProfile } from '@/services/profile/myProfile';
@@ -58,6 +59,8 @@ export function usePostFormState(initialData?: any) {
     pickup_address: initialData?.pickup_address || "",
     share_pickup_address: !!initialData?.pickup_address,
     phone: initialData?.phone || "",
+    // null = the edit page couldn't load them: don't overwrite on save.
+    extraPlaces: initialData?.extra_places === null ? undefined : placesFromDraft(initialData?.extra_places ?? []),
   });
 
   const [profileDefaults, setProfileDefaults] = useState<PickupProfileDefaults>(EMPTY_DEFAULTS);

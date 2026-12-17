@@ -18,6 +18,7 @@ import type { PostFormData, PickupProfileDefaults } from "@/types/post";
 import { useTranslation } from 'react-i18next';
 import { cn } from "@/lib/utils";
 import { PostFieldError } from "./PostFieldError";
+import { PostFormExtraPlaces } from "./PostFormExtraPlaces";
 import { DISTANCE_STEPS } from "@/utils/distance";
 
 // Slider steps: 1, 2, 3, 5, 10, 15, 25, null(Unlimited) — mirrors the
@@ -233,6 +234,8 @@ export function PostFormLocation({
                 >
                   <strong>🔒 {t('post.privacy_notice').split(':')[0]}:</strong> {t('post.privacy_notice').split(':')[1]}
                 </div>
+                {/* Also at other saved addresses (Trello #148). */}
+                <PostFormExtraPlaces formData={formData} setFormData={setFormData} />
                 {/* Above the map, outside the collapsed pickup details, so it
                     can be ticked without opening them. Shows "Kan mötas upp"
                     on the card. */}

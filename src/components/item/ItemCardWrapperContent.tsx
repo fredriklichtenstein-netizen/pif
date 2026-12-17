@@ -5,7 +5,7 @@ import { ItemCardGallery } from "./ItemCardGallery";
 import { ItemCardActions } from "./ItemCardActions";
 import { ItemCardLayout } from "./layout/ItemCardLayout";
 import { ItemArchivedBanner } from "./status/ItemArchivedBanner";
-import { useDistanceCalculation } from "@/hooks/useDistanceCalculation";
+import { useDistanceCalculation, useNearestPlace } from "@/hooks/useDistanceCalculation";
 
 // No new interest once a post is no longer active (enforced in RLS too).
 const CLOSED_STATUSES = new Set(["archived", "completed", "piffed"]);
@@ -36,6 +36,7 @@ export function ItemCardWrapperContent({
   realtimeError,
   handleRefresh,
   parsedCoordinates,
+  places,
   handleReportClick,
   handleEdit,
   handleDeleteClick,
@@ -69,8 +70,10 @@ export function ItemCardWrapperContent({
 }) {
   const numericItemId = typeof id === 'string' ? parseInt(id, 10) : id;
   
-  // Calculate the distance based on provided coordinates
-  const distanceText = useDistanceCalculation(parsedCoordinates);
+  // Distance to the nearest of the post's places (Trello #148); the distance
+  // link opens the map at that place.
+  const nearest = useNearestPlace(parsedCoordinates, places);
+  const distanceText = useDistanceCalculation(nearest.coordinates);
   
   return (
     <ItemCardLayout
@@ -91,6 +94,7 @@ export function ItemCardWrapperContent({
           distanceText={distanceText}
           location={location}
           coordinates={parsedCoordinates}
+          mapPlace={nearest.position}
           isOwner={isOwner}
           isBookmarked={isBookmarked}
           isArchived={isItemArchived}

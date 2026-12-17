@@ -1,5 +1,6 @@
 
 import type { ImageCrop } from "@/types/post";
+import type { PostPlace } from "@/services/items/places";
 
 export type ItemType = 'offer' | 'request';
 
@@ -16,6 +17,8 @@ export interface ItemCardProps {
     lat: number;
     lng: number;
   };
+  /** Extra places (Trello #148); distance and the map link use the nearest. */
+  places?: PostPlace[];
   category?: string;
   condition?: string;
   item_type?: ItemType;

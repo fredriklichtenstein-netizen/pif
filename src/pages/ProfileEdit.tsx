@@ -14,6 +14,7 @@ import { useProfileAvatar } from "@/hooks/profile/useProfileAvatar";
 import { useTranslation } from "react-i18next";
 import { MainNav } from "@/components/MainNav";
 import { usePifAddress } from "@/hooks/usePifAddress";
+import { SavedAddressesSection } from "@/components/profile/SavedAddressesSection";
 
 function ProfileEdit() {
   const { user, isLoading } = useGlobalAuth();
@@ -278,6 +279,8 @@ if (location) {
             )}
           </Button>
         </div>
+        {/* Saved on their own, separately from the form above (Trello #148). */}
+        <SavedAddressesSection />
       </div>
       <MainNav />
     </>

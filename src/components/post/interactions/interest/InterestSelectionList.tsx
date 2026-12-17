@@ -34,6 +34,10 @@ import { withdrawPreSelectionInterest } from "@/hooks/item/interest/withdrawPreS
 import { WithdrawInterestDialog } from "@/components/item/WithdrawInterestDialog";
 import type { WithdrawCopy } from "@/hooks/item/useWithdrawInterestConfirm";
 import { getProfileEmbedColumns } from "@/services/profile/publicColumns";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { fetchMyItemPlaces } from "@/services/items/places";
+import { fetchItemPrivateLocation } from "@/services/items/privateLocation";
 
 interface InterestSelectionListProps {
   itemId: string | number;
@@ -100,6 +104,10 @@ export function InterestSelectionList({
   const [error, setError] = useState<Error | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmId, setConfirmId] = useState<number | null>(null);
+  // A pif at several places (Trello #148): the giver may pick which address,
+  // with its pickup details, the chosen receiver gets. null = one place only.
+  const [placeOptions, setPlaceOptions] = useState<{ position: number; address: string }[] | null>(null);
+  const [chosenPlace, setChosenPlace] = useState<string>("none");
   const [withdrawId, setWithdrawId] = useState<number | null>(null);
   const [confirmSelfWithdrawOpen, setConfirmSelfWithdrawOpen] = useState(false);
   /** Pif receiver to rate once the pif is completed (stars, rate_after_handover). */
@@ -362,6 +370,30 @@ export function InterestSelectionList({
       t("interactions.interested");
   };
 
+  useEffect(() => {
+    if (confirmId === null || isWish || DEMO_MODE) return;
+    let cancelled = false;
+    setPlaceOptions(null);
+    setChosenPlace("none");
+    (async () => {
+      try {
+        const extra = await fetchMyItemPlaces(numericItemId);
+        if (cancelled || extra.length === 0) return;
+        const main = await fetchItemPrivateLocation(numericItemId);
+        if (cancelled) return;
+        setPlaceOptions([
+          ...(main?.location ? [{ position: 0, address: main.location }] : []),
+          ...extra.map((p, i) => ({ position: i + 1, address: p.location })),
+        ]);
+      } catch (e) {
+        console.warn("[InterestSelectionList] places lookup failed", e);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [confirmId, isWish, numericItemId]);
+
   const handleSelect = async (interestId: number) => {
     const row = rows.find((r) => r.id === interestId);
     if (!row) return;
@@ -377,7 +409,8 @@ export function InterestSelectionList({
     }
 
     try {
-      const rpcName = isWish ? "select_wish_helper" : "select_receiver";
+      const withPlace = !isWish && placeOptions !== null;
+      const rpcName = isWish ? "select_wish_helper" : withPlace ? "select_receiver_at_place" : "select_receiver";
       const rpcArgs = isWish
         ? {
             p_item_id: numericItemId,
@@ -388,7 +421,13 @@ export function InterestSelectionList({
             // never inserts the note twice.
             p_note: row.note ?? null,
           }
-        : { p_item_id: numericItemId, p_receiver_id: row.user_id };
+        : withPlace
+          ? {
+              p_item_id: numericItemId,
+              p_receiver_id: row.user_id,
+              p_place: chosenPlace === "none" ? null : Number(chosenPlace),
+            }
+          : { p_item_id: numericItemId, p_receiver_id: row.user_id };
       const { data: rpcData, error: rpcError } = await (supabase.rpc as any)(
         rpcName,
         rpcArgs,
@@ -1100,6 +1139,28 @@ export function InterestSelectionList({
                 : t("interactions.confirm_selection_description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {!isWish && placeOptions && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">{t("interactions.select_place_title")}</p>
+              <RadioGroup value={chosenPlace} onValueChange={setChosenPlace} className="gap-2">
+                {placeOptions.map((o) => (
+                  <div key={o.position} className="flex items-start gap-2">
+                    <RadioGroupItem value={String(o.position)} id={`select-place-${o.position}`} className="mt-0.5" />
+                    <Label htmlFor={`select-place-${o.position}`} className="font-normal cursor-pointer break-words">
+                      {o.address}
+                    </Label>
+                  </div>
+                ))}
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="none" id="select-place-none" className="mt-0.5" />
+                  <Label htmlFor="select-place-none" className="font-normal cursor-pointer">
+                    {t("interactions.select_place_none")}
+                  </Label>
+                </div>
+              </RadioGroup>
+              <p className="text-xs text-muted-foreground">{t("interactions.select_place_hint")}</p>
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("interactions.cancel")}</AlertDialogCancel>
             <AlertDialogAction

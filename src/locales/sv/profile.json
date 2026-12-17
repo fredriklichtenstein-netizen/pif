@@ -126,6 +126,20 @@
     "saved_heading": "Sparade",
     "saved_empty": "Du har inte sparat några inlägg än. Tryck på Spara på ett inlägg för att hitta det här.",
     "posts_wish": "Önskan",
-    "posts_show_all": "Visa alla i flödet ({{count}})"
+    "posts_show_all": "Visa alla i flödet ({{count}})",
+    "saved_addresses_title": "Mina andra adresser",
+    "saved_addresses_intro": "Spara upp till 3 adresser till, t.ex. jobbet eller landstället. Ett inlägg kan då finnas på flera platser samtidigt.",
+    "saved_addresses_private": "Bara du ser adressen och namnet. Andra ser bara området, som för din PIF-adress.",
+    "saved_addresses_add": "Lägg till adress",
+    "saved_addresses_edit": "Ändra adress",
+    "saved_addresses_label": "Namn",
+    "saved_addresses_label_placeholder": "T.ex. Jobbet eller Landstället",
+    "saved_addresses_address": "Adress",
+    "saved_addresses_pickup": "Upphämtning på den här adressen (valfritt)",
+    "saved_addresses_saved": "Adressen är sparad",
+    "saved_addresses_error": "Kunde inte spara adressen",
+    "saved_addresses_max": "Max {{count}} adresser",
+    "saved_addresses_delete_title": "Ta bort {{label}}?",
+    "saved_addresses_delete_body": "Inlägg som redan finns på adressen ligger kvar där tills du ändrar dem."
   }
 }

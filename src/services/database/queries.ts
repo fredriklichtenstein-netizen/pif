@@ -4,6 +4,7 @@ import { orFiltersFor } from '@/lib/searchTerms';
 import { supabase } from "@/integrations/supabase/client";
 import { withRetry, DatabaseError } from "./connection";
 import { monitorQuery } from "./monitor";
+import { fetchPublicPlaces } from "@/services/items/places";
 
 // Optimized query builders with monitoring
 export class OptimizedQueries {
@@ -124,9 +125,13 @@ export class OptimizedQueries {
           }
         }
 
+        // Extra places (Trello #148), fetched alongside like the profiles.
+        const placesById = await fetchPublicPlaces((data as any[]).map((row: any) => row.id));
+
         return (data as any[]).map((row: any) => ({
           ...row,
           profiles: profilesById.get(row.user_id) || null,
+          places: placesById.get(String(row.id)) || [],
         }));
       })
     );
