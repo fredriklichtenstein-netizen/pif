@@ -117,7 +117,19 @@ export function AddressMap({
 
     map.addControl(new mapboxgl.NavigationControl(), "top-right");
 
+    // Inside a dialog the map is created while the dialog animates in (and
+    // the iOS keyboard can resize things), so the canvas could end up shorter
+    // than its box: a blank strip at the bottom. Re-measure whenever the box
+    // changes and once the style has loaded.
+    const container = containerRef.current;
+    const resizeObserver = new ResizeObserver(() => mapRef.current?.resize());
+    resizeObserver.observe(container);
+    map.once("load", () => map.resize());
+    const settleTimer = window.setTimeout(() => mapRef.current?.resize(), 350);
+
     return () => {
+      resizeObserver.disconnect();
+      window.clearTimeout(settleTimer);
       try {
         markerRef.current?.remove();
       } catch {
@@ -161,5 +173,6 @@ export function AddressMap({
     });
   }, [coordinates.lat, coordinates.lng, hasSelection, ensureMarker]);
 
-  return <div ref={containerRef} className="rounded-lg overflow-hidden border h-[300px]" />;
+  // isolate + z-0: the map's layers stay below the address suggestions.
+  return <div ref={containerRef} className="relative isolate z-0 rounded-lg overflow-hidden border h-[300px]" />;
 }
