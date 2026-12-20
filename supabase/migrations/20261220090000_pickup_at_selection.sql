@@ -132,7 +132,7 @@ begin
 
     if v_pref = 'meetup' then
       v_handover_line := case when v_addr is not null
-        then 'Överlämning: Ses på PIF-adressen.'
+        then 'Överlämning: Ses på adressen nedan.'
         else 'Överlämning: Ses på piffarens adress – piffaren skickar den här i chatten.' end;
     elsif v_pref = 'leave_at_door' then
       v_handover_line := case when v_addr is not null
