@@ -26,7 +26,6 @@ const PostForm = ({ initialData }: PostFormProps = {}) => {
     isAnalyzing,
     isEditMode,
     isDraftMode,
-    profileDefaults,
     setFormData,
     handleImageUpload,
     handleImageReplace,
@@ -130,7 +129,6 @@ const PostForm = ({ initialData }: PostFormProps = {}) => {
         setFormData={setFormData}
         onAddressSelect={handleAddressSelect}
         isFormValid={isFormValid}
-        profileDefaults={profileDefaults}
       />
     </div>
   );

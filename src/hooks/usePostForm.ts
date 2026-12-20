@@ -9,7 +9,6 @@ export function usePostForm(initialData?: any) {
   const {
     formData,
     setFormData,
-    profileDefaults,
     handleImagesChange,
     handleImageCropsChange,
     handleMeasurementChange,
@@ -72,7 +71,6 @@ export function usePostForm(initialData?: any) {
     isFormValid,
     isEditMode,
     isDraftMode,
-    profileDefaults,
     setFormData,
     handleImageUpload,
     handleImageReplace,

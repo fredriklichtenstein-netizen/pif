@@ -2,20 +2,11 @@
 import { useState, useEffect } from "react";
 import { placesFromDraft } from "@/services/items/places";
 import { useSearchParams } from "react-router-dom";
-import type { PostFormData, PickupProfileDefaults } from "@/types/post";
+import type { PostFormData } from "@/types/post";
 import { fetchMyProfile } from '@/services/profile/myProfile';
 import { supabase } from "@/integrations/supabase/client";
 import { useGlobalAuth } from "@/hooks/useGlobalAuth";
 import { parseCoordinates } from "@/utils/post/parseCoordinates";
-
-const EMPTY_DEFAULTS: PickupProfileDefaults = {
-  has_address: false,
-  pickup_door_code: "",
-  pickup_floor: "",
-  pickup_instructions: "",
-  phone: "",
-  pickup_preference: "",
-};
 
 export function usePostFormState(initialData?: any) {
   const [searchParams] = useSearchParams();
@@ -63,8 +54,6 @@ export function usePostFormState(initialData?: any) {
     extraPlaces: initialData?.extra_places === null ? undefined : placesFromDraft(initialData?.extra_places ?? []),
   });
 
-  const [profileDefaults, setProfileDefaults] = useState<PickupProfileDefaults>(EMPTY_DEFAULTS);
-
   const { user: authUser } = useGlobalAuth();
   useEffect(() => {
     if (!authUser?.id) return;
@@ -76,16 +65,10 @@ export function usePostFormState(initialData?: any) {
         const { data } = await fetchMyProfile();
         if (cancelled || !data) return;
         const d = data as any;
-        const defaults: PickupProfileDefaults = {
-          has_address: !!(d?.pickup_address || d?.address),
-          pickup_door_code: d?.pickup_door_code || "",
-          pickup_floor: d?.pickup_floor != null ? String(d.pickup_floor) : "",
-          pickup_instructions: d?.pickup_instructions || "",
-          phone: d?.phone || "",
+        const defaults = {
           pickup_preference: d?.pickup_preference || "",
           can_meet_elsewhere: !!d?.pickup_can_meet_elsewhere,
         };
-        setProfileDefaults(defaults);
 
         // A new post starts at the user's own address (the "PIF-adress"), so
         // most people never have to pick it. Edits and drafts keep theirs,
@@ -143,7 +126,6 @@ export function usePostFormState(initialData?: any) {
   return {
     formData,
     setFormData,
-    profileDefaults,
     handleImagesChange,
     handleImageCropsChange,
     handleMeasurementChange,

@@ -36,8 +36,14 @@ import type { WithdrawCopy } from "@/hooks/item/useWithdrawInterestConfirm";
 import { getProfileEmbedColumns } from "@/services/profile/publicColumns";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { fetchMyItemPlaces } from "@/services/items/places";
-import { fetchItemPrivateLocation } from "@/services/items/privateLocation";
+import {
+  buildPickupPrefill,
+  loadPickupContext,
+  selectReceiverWithPickup,
+  type PickupContext,
+  type PickupDraft,
+} from "@/services/items/pickupSelection";
+import { PickupDetailsStep } from "./PickupDetailsStep";
 
 interface InterestSelectionListProps {
   itemId: string | number;
@@ -104,10 +110,14 @@ export function InterestSelectionList({
   const [error, setError] = useState<Error | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmId, setConfirmId] = useState<number | null>(null);
-  // A pif at several places (Trello #148): the giver may pick which address,
-  // with its pickup details, the chosen receiver gets. null = one place only.
-  const [placeOptions, setPlaceOptions] = useState<{ position: number; address: string }[] | null>(null);
-  const [chosenPlace, setChosenPlace] = useState<string>("none");
+  // Choosing a pif's receiver (Trello #148): step 1 picks the address (when
+  // the pif is at several places), step 2 reviews the pickup details sent
+  // with it. pickupCtx: undefined = loading, null = couldn't load (then the
+  // older select_receiver runs, using the post's own details).
+  const [pickupCtx, setPickupCtx] = useState<PickupContext | null | undefined>(undefined);
+  const [chosenPlace, setChosenPlace] = useState<string>("0");
+  const [confirmStep, setConfirmStep] = useState<"confirm" | "pickup">("confirm");
+  const [pickupDraft, setPickupDraft] = useState<PickupDraft | null>(null);
   const [withdrawId, setWithdrawId] = useState<number | null>(null);
   const [confirmSelfWithdrawOpen, setConfirmSelfWithdrawOpen] = useState(false);
   /** Pif receiver to rate once the pif is completed (stars, rate_after_handover). */
@@ -373,26 +383,31 @@ export function InterestSelectionList({
   useEffect(() => {
     if (confirmId === null || isWish || DEMO_MODE) return;
     let cancelled = false;
-    setPlaceOptions(null);
-    setChosenPlace("none");
-    (async () => {
-      try {
-        const extra = await fetchMyItemPlaces(numericItemId);
-        if (cancelled || extra.length === 0) return;
-        const main = await fetchItemPrivateLocation(numericItemId);
+    setPickupCtx(undefined);
+    setChosenPlace("0");
+    setConfirmStep("confirm");
+    setPickupDraft(null);
+    loadPickupContext(numericItemId)
+      .then((ctx) => {
         if (cancelled) return;
-        setPlaceOptions([
-          ...(main?.location ? [{ position: 0, address: main.location }] : []),
-          ...extra.map((p, i) => ({ position: i + 1, address: p.location })),
-        ]);
-      } catch (e) {
-        console.warn("[InterestSelectionList] places lookup failed", e);
-      }
-    })();
+        setPickupCtx(ctx);
+        if (ctx?.places[0]) setChosenPlace(String(ctx.places[0].position));
+      })
+      .catch((e) => {
+        console.warn("[InterestSelectionList] pickup lookup failed", e);
+        if (!cancelled) setPickupCtx(null);
+      });
     return () => {
       cancelled = true;
     };
   }, [confirmId, isWish, numericItemId]);
+
+  const chosenPosition = pickupCtx && pickupCtx.places.length > 0 ? Number(chosenPlace) : null;
+  const goToPickupStep = () => {
+    if (!pickupCtx) return;
+    setPickupDraft(buildPickupPrefill(pickupCtx, chosenPosition ?? -1));
+    setConfirmStep("pickup");
+  };
 
   const handleSelect = async (interestId: number) => {
     const row = rows.find((r) => r.id === interestId);
@@ -409,29 +424,23 @@ export function InterestSelectionList({
     }
 
     try {
-      const withPlace = !isWish && placeOptions !== null;
-      const rpcName = isWish ? "select_wish_helper" : withPlace ? "select_receiver_at_place" : "select_receiver";
-      const rpcArgs = isWish
-        ? {
-            p_item_id: numericItemId,
-            p_helper_id: row.user_id,
-            // Pass the note so the RPC can idempotently seed the first
-            // message inside a single transaction. The RPC guards
-            // against duplicate seeds, so re-selecting the same helper
-            // never inserts the note twice.
-            p_note: row.note ?? null,
-          }
-        : withPlace
-          ? {
-              p_item_id: numericItemId,
-              p_receiver_id: row.user_id,
-              p_place: chosenPlace === "none" ? null : Number(chosenPlace),
-            }
-          : { p_item_id: numericItemId, p_receiver_id: row.user_id };
-      const { data: rpcData, error: rpcError } = await (supabase.rpc as any)(
-        rpcName,
-        rpcArgs,
-      );
+      const withPickup = !isWish && !!pickupCtx && !!pickupDraft;
+      const { data: rpcData, error: rpcError } = withPickup
+        ? await selectReceiverWithPickup(numericItemId, row.user_id, chosenPosition, pickupDraft!)
+        : await (supabase.rpc as any)(
+            isWish ? "select_wish_helper" : "select_receiver",
+            isWish
+              ? {
+                  p_item_id: numericItemId,
+                  p_helper_id: row.user_id,
+                  // Pass the note so the RPC can idempotently seed the first
+                  // message inside a single transaction. The RPC guards
+                  // against duplicate seeds, so re-selecting the same helper
+                  // never inserts the note twice.
+                  p_note: row.note ?? null,
+                }
+              : { p_item_id: numericItemId, p_receiver_id: row.user_id },
+          );
       if (rpcError) throw rpcError;
 
       // Both select_wish_helper and select_receiver return
@@ -1124,51 +1133,79 @@ export function InterestSelectionList({
         onOpenChange={(o) => !o && setConfirmId(null)}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isWish
-                ? t("interactions.confirm_helper", "Choose this helper?")
-                : t("interactions.confirm_selection")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isWish
-                ? t(
-                    "interactions.confirm_helper_description",
-                    "We'll open a private conversation and share their note with you to get things started."
-                  )
-                : t("interactions.confirm_selection_description")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {!isWish && placeOptions && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">{t("interactions.select_place_title")}</p>
-              <RadioGroup value={chosenPlace} onValueChange={setChosenPlace} className="gap-2">
-                {placeOptions.map((o) => (
-                  <div key={o.position} className="flex items-start gap-2">
-                    <RadioGroupItem value={String(o.position)} id={`select-place-${o.position}`} className="mt-0.5" />
-                    <Label htmlFor={`select-place-${o.position}`} className="font-normal cursor-pointer break-words">
-                      {o.address}
-                    </Label>
-                  </div>
-                ))}
-                <div className="flex items-start gap-2">
-                  <RadioGroupItem value="none" id="select-place-none" className="mt-0.5" />
-                  <Label htmlFor="select-place-none" className="font-normal cursor-pointer">
-                    {t("interactions.select_place_none")}
-                  </Label>
+          {!isWish && confirmStep === "pickup" && pickupDraft && pickupCtx ? (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {t("interactions.pickup_step_title", {
+                    name: (() => {
+                      const r = rows.find((x) => x.id === confirmId);
+                      return r ? displayName(r) : "";
+                    })(),
+                  })}
+                </AlertDialogTitle>
+                <AlertDialogDescription>{t("interactions.pickup_step_hint")}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <PickupDetailsStep
+                address={pickupCtx.places.find((p) => p.position === chosenPosition)?.address ?? null}
+                value={pickupDraft}
+                onChange={setPickupDraft}
+              />
+              <AlertDialogFooter>
+                <Button type="button" variant="outline" onClick={() => setConfirmStep("confirm")}>
+                  {t("interactions.pickup_back")}
+                </Button>
+                <AlertDialogAction onClick={() => confirmId !== null && handleSelect(confirmId)}>
+                  {t("interactions.confirm_selection_btn")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          ) : (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {isWish
+                    ? t("interactions.confirm_helper", "Choose this helper?")
+                    : t("interactions.confirm_selection")}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {isWish
+                    ? t(
+                        "interactions.confirm_helper_description",
+                        "We'll open a private conversation and share their note with you to get things started."
+                      )
+                    : t("interactions.confirm_selection_description")}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              {!isWish && pickupCtx && pickupCtx.places.length > 1 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">{t("interactions.select_place_title")}</p>
+                  <RadioGroup value={chosenPlace} onValueChange={setChosenPlace} className="gap-2">
+                    {pickupCtx.places.map((o) => (
+                      <div key={o.position} className="flex items-start gap-2">
+                        <RadioGroupItem value={String(o.position)} id={`select-place-${o.position}`} className="mt-0.5" />
+                        <Label htmlFor={`select-place-${o.position}`} className="font-normal cursor-pointer break-words">
+                          {o.address}
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
                 </div>
-              </RadioGroup>
-              <p className="text-xs text-muted-foreground">{t("interactions.select_place_hint")}</p>
-            </div>
+              )}
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("interactions.cancel")}</AlertDialogCancel>
+                {!isWish && !DEMO_MODE && pickupCtx !== null ? (
+                  <Button type="button" disabled={pickupCtx === undefined} onClick={goToPickupStep}>
+                    {t("interactions.pickup_next")}
+                  </Button>
+                ) : (
+                  <AlertDialogAction onClick={() => confirmId !== null && handleSelect(confirmId)}>
+                    {t("interactions.confirm_selection_btn")}
+                  </AlertDialogAction>
+                )}
+              </AlertDialogFooter>
+            </>
           )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("interactions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => confirmId !== null && handleSelect(confirmId)}
-            >
-              {t("interactions.confirm_selection_btn")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 

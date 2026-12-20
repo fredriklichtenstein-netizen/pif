@@ -28,7 +28,8 @@ interface Props {
 /**
  * "Finns även på" (Trello #148): the post is also at some of the user's other
  * saved addresses (and the PIF address, when the main place is elsewhere).
- * Each ticked address is copied with its own pickup details. Others see only
+ * Only the address is copied: pickup details are chosen when the receiver
+ * is chosen, from the saved address's own. Others see only
  * an offset pin and the area for each; the distance shown is to the nearest.
  */
 export function PostFormExtraPlaces({ formData, setFormData }: Props) {
@@ -65,10 +66,6 @@ export function PostFormExtraPlaces({ formData, setFormData }: Props) {
         place: {
           location: a.address,
           coordinates: a.coordinates,
-          // A wish has no pickup; its places are search areas only.
-          pickup_door_code: isRequest ? null : a.pickupDoorCode || null,
-          pickup_floor: isRequest ? null : a.pickupFloor || null,
-          pickup_instructions: isRequest ? null : a.pickupInstructions || null,
           label: a.label,
         },
       });
@@ -83,7 +80,7 @@ export function PostFormExtraPlaces({ formData, setFormData }: Props) {
       }
     }
     return choosable;
-  }, [pifAddress, pifCoordinates, saved, formData.location, selected, isRequest, t]);
+  }, [pifAddress, pifCoordinates, saved, formData.location, selected, t]);
 
   // Editing, and the places couldn't be loaded: don't offer a change.
   if (selected === undefined || saved === null) return null;
