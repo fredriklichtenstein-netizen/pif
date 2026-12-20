@@ -645,8 +645,12 @@
     "rate_wisher_context": "Önskan: {{title}}",
     "rate_receiver_context": "Pif: {{title}}",
     "select_place_title": "Vilken adress ska mottagaren få?",
-    "select_place_none": "Ingen adress nu – vi bestämmer i chatten",
-    "select_place_hint": "Mottagaren får bara den adress du väljer, med dess portkod, våning och instruktioner."
+    "pickup_step_title": "Hämtinfo till {{name}}",
+    "pickup_step_hint": "Bara det du slår på skickas till mottagaren i chatten. Du kan ändra eller stänga av allt.",
+    "pickup_send_address": "Skicka adressen",
+    "pickup_no_address": "Ingen adress skickas – ni bestämmer var i chatten.",
+    "pickup_next": "Nästa",
+    "pickup_back": "Tillbaka"
   },
   "comments": {
     "welcome_message": "Välkommen till vår cirkulära ekonomi! Dela saker du inte längre behöver och hitta skatter som andra delar."

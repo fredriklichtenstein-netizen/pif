@@ -60,22 +60,10 @@ export interface PostFormData {
   share_pickup_address?: boolean;
   phone?: string;
   /**
-   * Extra places (Trello #148), max 3, each a copy of a saved address with its
-   * pickup details. undefined = not loaded (editing): leave the stored ones be.
+   * Extra places (Trello #148), max 3, each a copy of a saved address (pickup
+   * details are chosen when the receiver is chosen). undefined = not loaded (editing): leave the stored ones be.
    */
   extraPlaces?: (ExtraPlaceInput & { label?: string })[];
-}
-
-export interface PickupProfileDefaults {
-  /** The profile has a saved address, so "use my defaults" turns sharing on. */
-  has_address: boolean;
-  pickup_door_code: string;
-  pickup_floor: string;
-  pickup_instructions: string;
-  phone: string;
-  pickup_preference?: string;
-  /** Profile default for a new post's can_meet_elsewhere (Trello #149). */
-  can_meet_elsewhere?: boolean;
 }
 
 export interface Coordinates {

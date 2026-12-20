@@ -645,8 +645,12 @@
     "rate_wisher_context": "Wish: {{title}}",
     "rate_receiver_context": "Pif: {{title}}",
     "select_place_title": "Which address should the receiver get?",
-    "select_place_none": "No address now – we'll agree in the chat",
-    "select_place_hint": "The receiver gets only the address you choose, with its door code, floor and instructions."
+    "pickup_step_title": "Pickup info for {{name}}",
+    "pickup_step_hint": "Only what you switch on is sent to the receiver in the chat. You can change or switch off anything.",
+    "pickup_send_address": "Send the address",
+    "pickup_no_address": "No address is sent – agree on where in the chat.",
+    "pickup_next": "Next",
+    "pickup_back": "Back"
   },
   "comments": {
     "welcome_message": "Welcome to our circular economy community! Share items you no longer need, and find treasures others are sharing."
