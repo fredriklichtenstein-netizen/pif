@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { extractCoordinates } from "@/utils/coordinates/coordinateExtractor";
 import { fetchItemPrivateLocation } from "@/services/items/privateLocation";
 import { fetchMyItemPlaces } from "@/services/items/places";
 import { listSavedAddresses, type SavedAddress } from "@/services/profile/savedAddresses";
@@ -116,6 +117,15 @@ export async function loadPickupContext(itemId: number): Promise<PickupContext |
   };
 }
 
+function pickupPayload(draft: PickupDraft) {
+  return {
+    door_code: draft.on.doorCode ? draft.doorCode.trim() || null : null,
+    floor: draft.on.floor ? draft.floor.trim() || null : null,
+    instructions: draft.on.instructions ? draft.instructions.trim() || null : null,
+    phone: draft.on.phone ? draft.phone.trim() || null : null,
+  };
+}
+
 /** Choose the receiver with the reviewed details. place null = no address. */
 export async function selectReceiverWithPickup(
   itemId: number,
@@ -127,12 +137,50 @@ export async function selectReceiverWithPickup(
     p_item_id: itemId,
     p_receiver_id: receiverId,
     p_place: place,
-    p_pickup: {
-      share_address: place !== null && draft.on.address,
-      door_code: draft.on.doorCode ? draft.doorCode.trim() || null : null,
-      floor: draft.on.floor ? draft.floor.trim() || null : null,
-      instructions: draft.on.instructions ? draft.instructions.trim() || null : null,
-      phone: draft.on.phone ? draft.phone.trim() || null : null,
-    },
+    p_pickup: { share_address: place !== null && draft.on.address, ...pickupPayload(draft) },
   });
+}
+
+/**
+ * Choose the receiver and let them pick the pickup address among the offered
+ * places (2026-12-26). Each place's details are reviewed now; the receiver
+ * sees only the areas until they pick, then gets that address and its details.
+ */
+export async function selectReceiverLetChoose(
+  itemId: number,
+  receiverId: string,
+  offered: Array<{ place: number; draft: PickupDraft }>,
+) {
+  return (supabase.rpc as any)("select_receiver_let_choose", {
+    p_item_id: itemId,
+    p_receiver_id: receiverId,
+    p_options: offered.map(({ place, draft }) => ({ place, pickup: pickupPayload(draft) })),
+  });
+}
+
+export interface PickupChoice {
+  place: number;
+  /** The place's area, e.g. "Kista, Sweden". */
+  area: string;
+  /** Offset point (150-500 m from the real spot), for the distance. */
+  coordinates: { lat: number; lng: number } | null;
+  /** Only for the post's owner. */
+  address: string | null;
+}
+
+/** Places the chosen receiver can still pick from. Empty = nothing to pick. */
+export async function fetchPickupChoices(itemId: number): Promise<PickupChoice[]> {
+  const { data, error } = await (supabase.rpc as any)("get_my_pickup_choices", { p_item_id: itemId });
+  if (error) throw error;
+  return ((data as any[]) || []).map((r) => ({
+    place: Number(r.place),
+    area: r.area || "",
+    coordinates: extractCoordinates(r.coordinates),
+    address: r.address ?? null,
+  }));
+}
+
+/** The receiver picks a place, or the owner picks it for them. */
+export async function choosePickupPlace(itemId: number, place: number) {
+  return (supabase.rpc as any)("choose_pickup_place", { p_item_id: itemId, p_place: place });
 }

@@ -650,7 +650,20 @@
     "pickup_send_address": "Skicka adressen",
     "pickup_no_address": "Ingen adress skickas – ni bestämmer var i chatten.",
     "pickup_next": "Nästa",
-    "pickup_back": "Tillbaka"
+    "pickup_back": "Tillbaka",
+    "select_place_let_choose": "Låt {{name}} välja bland adresserna",
+    "pickup_choose_title": "Adresser {{name}} kan välja bland",
+    "pickup_choose_hint": "{{name}} ser bara områdena tills hen har valt, och får sedan den adressen med hämtinfon du slagit på. Bocka ur adresser du inte vill erbjuda.",
+    "pickup_choose_min": "Erbjud minst två adresser, eller gå tillbaka och välj en själv.",
+    "pickup_choice_title": "Välj var du hämtar",
+    "pickup_choice_hint_one": "Piffaren har {{count}} adress. Du får adressen och hämtinfon när du har valt.",
+    "pickup_choice_hint_other": "Piffaren har {{count}} adresser. Du får adressen och hämtinfon när du har valt.",
+    "pickup_choice_submit": "Välj den här",
+    "pickup_choice_waiting": "Väntar på att {{name}} väljer hämtadress",
+    "pickup_choice_waiting_hint": "Du får en avisering när {{name}} har valt. Du kan också välja åt hen.",
+    "pickup_choice_for": "Välj åt {{name}}",
+    "pickup_choice_submit_for": "Välj den här åt {{name}}",
+    "pickup_choice_failed": "Det gick inte att spara valet. Försök igen."
   },
   "comments": {
     "welcome_message": "Välkommen till vår cirkulära ekonomi! Dela saker du inte längre behöver och hitta skatter som andra delar."

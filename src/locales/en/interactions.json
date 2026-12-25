@@ -650,7 +650,20 @@
     "pickup_send_address": "Send the address",
     "pickup_no_address": "No address is sent – agree on where in the chat.",
     "pickup_next": "Next",
-    "pickup_back": "Back"
+    "pickup_back": "Back",
+    "select_place_let_choose": "Let {{name}} choose among the addresses",
+    "pickup_choose_title": "Addresses {{name}} can choose from",
+    "pickup_choose_hint": "{{name}} sees only the areas until they choose, then gets that address with the pickup info you switched on. Untick addresses you don't want to offer.",
+    "pickup_choose_min": "Offer at least two addresses, or go back and choose one yourself.",
+    "pickup_choice_title": "Choose where to pick up",
+    "pickup_choice_hint_one": "The giver has {{count}} address. You get the address and pickup info once you've chosen.",
+    "pickup_choice_hint_other": "The giver has {{count}} addresses. You get the address and pickup info once you've chosen.",
+    "pickup_choice_submit": "Choose this one",
+    "pickup_choice_waiting": "Waiting for {{name}} to choose a pickup address",
+    "pickup_choice_waiting_hint": "You'll be notified when {{name}} has chosen. You can also choose for them.",
+    "pickup_choice_for": "Choose for {{name}}",
+    "pickup_choice_submit_for": "Choose this one for {{name}}",
+    "pickup_choice_failed": "Couldn't save the choice. Please try again."
   },
   "comments": {
     "welcome_message": "Welcome to our circular economy community! Share items you no longer need, and find treasures others are sharing."

@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { PifCompletionBanner } from "./PifCompletionBanner";
+import { PickupChoiceCard } from "./PickupChoiceCard";
 import { PifRatingModal } from "./PifRatingModal";
 import { rememberRatingSkipped, ratingSkipped } from "@/lib/ratingSkip";
 import { ReportPostDialog } from "@/components/item/ReportPostDialog";
@@ -741,6 +742,16 @@ export function ConversationView({
                 <p>{t("interactions.no_messages")}</p>
                 <p className="text-sm mt-2">{t("interactions.send_to_start")}</p>
               </div>
+            )}
+            {/* The receiver picks the pickup address (Trello #148). */}
+            {item && !isRequest && !completion.loading && !isClosed &&
+              completion.pifStatus !== "completed" && completion.pifStatus !== "archived" && (
+              <PickupChoiceCard
+                itemId={parseInt(String(item.id), 10)}
+                role={role}
+                otherName={otherName}
+                refreshKey={messages.length}
+              />
             )}
             {ratingDue && (
               <div className="rounded-lg border bg-background p-3 flex items-center gap-3">
