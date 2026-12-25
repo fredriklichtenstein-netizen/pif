@@ -39,11 +39,16 @@ import { Label } from "@/components/ui/label";
 import {
   buildPickupPrefill,
   loadPickupContext,
+  selectReceiverLetChoose,
   selectReceiverWithPickup,
   type PickupContext,
   type PickupDraft,
 } from "@/services/items/pickupSelection";
 import { PickupDetailsStep } from "./PickupDetailsStep";
+import { Checkbox } from "@/components/ui/checkbox";
+
+/** RadioGroup value for "let the receiver choose" (2026-12-26). */
+const LET_CHOOSE = "choose";
 
 interface InterestSelectionListProps {
   itemId: string | number;
@@ -118,6 +123,9 @@ export function InterestSelectionList({
   const [chosenPlace, setChosenPlace] = useState<string>("0");
   const [confirmStep, setConfirmStep] = useState<"confirm" | "pickup">("confirm");
   const [pickupDraft, setPickupDraft] = useState<PickupDraft | null>(null);
+  // "Låt mottagaren välja" (2026-12-26): every place starts offered, each
+  // with its own reviewed details; at least two must stay offered.
+  const [offered, setOffered] = useState<Record<number, { on: boolean; draft: PickupDraft }> | null>(null);
   const [withdrawId, setWithdrawId] = useState<number | null>(null);
   const [confirmSelfWithdrawOpen, setConfirmSelfWithdrawOpen] = useState(false);
   /** Pif receiver to rate once the pif is completed (stars, rate_after_handover). */
@@ -373,12 +381,15 @@ export function InterestSelectionList({
 
 
 
+  const confirmRow = rows.find((x) => x.id === confirmId);
   const displayName = (r: InterestRow) => {
     const p = r.profile;
     if (!p) return t("interactions.interested");
     return `${p.first_name || ""} ${p.last_name || ""}`.trim() ||
       t("interactions.interested");
   };
+
+  const confirmName = confirmRow ? displayName(confirmRow) : "";
 
   useEffect(() => {
     if (confirmId === null || isWish || DEMO_MODE) return;
@@ -387,6 +398,7 @@ export function InterestSelectionList({
     setChosenPlace("0");
     setConfirmStep("confirm");
     setPickupDraft(null);
+    setOffered(null);
     loadPickupContext(numericItemId)
       .then((ctx) => {
         if (cancelled) return;
@@ -402,10 +414,22 @@ export function InterestSelectionList({
     };
   }, [confirmId, isWish, numericItemId]);
 
-  const chosenPosition = pickupCtx && pickupCtx.places.length > 0 ? Number(chosenPlace) : null;
+  const letChoose = chosenPlace === LET_CHOOSE && !!pickupCtx && pickupCtx.places.length > 1;
+  const chosenPosition = pickupCtx && pickupCtx.places.length > 0 && !letChoose ? Number(chosenPlace) : null;
+  const offeredCount = offered ? Object.values(offered).filter((o) => o.on).length : 0;
   const goToPickupStep = () => {
     if (!pickupCtx) return;
-    setPickupDraft(buildPickupPrefill(pickupCtx, chosenPosition ?? -1));
+    if (letChoose) {
+      setOffered(
+        Object.fromEntries(
+          pickupCtx.places.map((p) => [p.position, { on: true, draft: buildPickupPrefill(pickupCtx, p.position) }]),
+        ),
+      );
+      setPickupDraft(null);
+    } else {
+      setPickupDraft(buildPickupPrefill(pickupCtx, chosenPosition ?? -1));
+      setOffered(null);
+    }
     setConfirmStep("pickup");
   };
 
@@ -425,7 +449,16 @@ export function InterestSelectionList({
 
     try {
       const withPickup = !isWish && !!pickupCtx && !!pickupDraft;
-      const { data: rpcData, error: rpcError } = withPickup
+      const withChoice = !isWish && !!pickupCtx && letChoose && !!offered;
+      const { data: rpcData, error: rpcError } = withChoice
+        ? await selectReceiverLetChoose(
+            numericItemId,
+            row.user_id,
+            Object.entries(offered!)
+              .filter(([, o]) => o.on)
+              .map(([place, o]) => ({ place: Number(place), draft: o.draft })),
+          )
+        : withPickup
         ? await selectReceiverWithPickup(numericItemId, row.user_id, chosenPosition, pickupDraft!)
         : await (supabase.rpc as any)(
             isWish ? "select_wish_helper" : "select_receiver",
@@ -1133,16 +1166,67 @@ export function InterestSelectionList({
         onOpenChange={(o) => !o && setConfirmId(null)}
       >
         <AlertDialogContent>
-          {!isWish && confirmStep === "pickup" && pickupDraft && pickupCtx ? (
+          {!isWish && confirmStep === "pickup" && offered && pickupCtx ? (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("interactions.pickup_choose_title", { name: confirmName })}</AlertDialogTitle>
+                <AlertDialogDescription>{t("interactions.pickup_choose_hint", { name: confirmName })}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="space-y-3 max-h-[55dvh] overflow-y-auto pr-1">
+                {pickupCtx.places.map((p) => {
+                  const o = offered[p.position];
+                  if (!o) return null;
+                  const id = `offer-place-${p.position}`;
+                  return (
+                    <div key={p.position} className="rounded-lg border p-3 space-y-3">
+                      <div className="flex items-start gap-2">
+                        <Checkbox
+                          id={id}
+                          checked={o.on}
+                          onCheckedChange={(v) =>
+                            setOffered((prev) => prev && { ...prev, [p.position]: { ...o, on: v === true } })
+                          }
+                          className="mt-0.5"
+                        />
+                        <Label htmlFor={id} className="font-medium cursor-pointer break-words">{p.address}</Label>
+                      </div>
+                      {o.on && (
+                        <PickupDetailsStep
+                          address={p.address}
+                          value={o.draft}
+                          onChange={(draft) => setOffered((prev) => prev && { ...prev, [p.position]: { ...o, draft } })}
+                          fixedAddress
+                          embedded
+                          idPrefix={`offer-${p.position}`}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {offeredCount < 2 && (
+                <p className="text-xs text-destructive">{t("interactions.pickup_choose_min")}</p>
+              )}
+              <AlertDialogFooter>
+                <Button type="button" variant="outline" onClick={() => setConfirmStep("confirm")}>
+                  {t("interactions.pickup_back")}
+                </Button>
+                <AlertDialogAction
+                  disabled={offeredCount < 2}
+                  onClick={(e) => {
+                    if (offeredCount < 2) { e.preventDefault(); return; }
+                    if (confirmId !== null) handleSelect(confirmId);
+                  }}
+                >
+                  {t("interactions.confirm_selection_btn")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          ) : !isWish && confirmStep === "pickup" && pickupDraft && pickupCtx ? (
             <>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {t("interactions.pickup_step_title", {
-                    name: (() => {
-                      const r = rows.find((x) => x.id === confirmId);
-                      return r ? displayName(r) : "";
-                    })(),
-                  })}
+                  {t("interactions.pickup_step_title", { name: confirmName })}
                 </AlertDialogTitle>
                 <AlertDialogDescription>{t("interactions.pickup_step_hint")}</AlertDialogDescription>
               </AlertDialogHeader>
@@ -1189,6 +1273,12 @@ export function InterestSelectionList({
                         </Label>
                       </div>
                     ))}
+                    <div className="flex items-start gap-2">
+                      <RadioGroupItem value={LET_CHOOSE} id="select-place-choose" className="mt-0.5" />
+                      <Label htmlFor="select-place-choose" className="font-normal cursor-pointer break-words">
+                        {t("interactions.select_place_let_choose", { name: confirmName })}
+                      </Label>
+                    </div>
                   </RadioGroup>
                 </div>
               )}

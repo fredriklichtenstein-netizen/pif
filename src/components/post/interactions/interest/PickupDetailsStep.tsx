@@ -10,29 +10,39 @@ interface Props {
   address: string | null;
   value: PickupDraft;
   onChange: (next: PickupDraft) => void;
+  /** The address is always sent (the receiver picks among offered places). */
+  fixedAddress?: boolean;
+  /** Inside a list that scrolls itself. */
+  embedded?: boolean;
+  /** Keeps element ids unique when several are on screen. */
+  idPrefix?: string;
 }
 
 /**
  * "Hämtinfo" when choosing a pif's receiver (Trello #148): the chosen address
  * and its pickup details, each with a switch. Only what's switched on is sent.
  */
-export function PickupDetailsStep({ address, value, onChange }: Props) {
+export function PickupDetailsStep({ address, value, onChange, fixedAddress, embedded, idPrefix = "pickup-step" }: Props) {
   const { t } = useTranslation();
   const toggle = (f: PickupField, on: boolean) => onChange({ ...value, on: { ...value.on, [f]: on } });
   const set = (patch: Partial<PickupDraft>) => onChange({ ...value, ...patch });
 
   return (
-    <div className="space-y-4 max-h-[55dvh] overflow-y-auto pr-1">
-      <Row label={t("interactions.pickup_send_address")} id="pickup-step-address" on={!!address && value.on.address} disabled={!address} onToggle={(on) => toggle("address", on)}>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm break-words">{address}</div>
-      </Row>
-      {!(address && value.on.address) && (
-        <p className="text-xs text-muted-foreground -mt-2">{t("interactions.pickup_no_address")}</p>
+    <div className={embedded ? "space-y-4" : "space-y-4 max-h-[55dvh] overflow-y-auto pr-1"}>
+      {!fixedAddress && (
+        <>
+          <Row label={t("interactions.pickup_send_address")} id={`${idPrefix}-address`} on={!!address && value.on.address} disabled={!address} onToggle={(on) => toggle("address", on)}>
+            <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm break-words">{address}</div>
+          </Row>
+          {!(address && value.on.address) && (
+            <p className="text-xs text-muted-foreground -mt-2">{t("interactions.pickup_no_address")}</p>
+          )}
+        </>
       )}
 
-      <Row label={t("post.pickup_door_code")} id="pickup-step-door" on={value.on.doorCode} onToggle={(on) => toggle("doorCode", on)}>
+      <Row label={t("post.pickup_door_code")} id={`${idPrefix}-door`} on={value.on.doorCode} onToggle={(on) => toggle("doorCode", on)}>
         <Input
-          id="pickup-step-door"
+          id={`${idPrefix}-door`}
           value={value.doorCode}
           maxLength={40}
           placeholder={t("post.pickup_door_code_placeholder")}
@@ -40,9 +50,9 @@ export function PickupDetailsStep({ address, value, onChange }: Props) {
         />
       </Row>
 
-      <Row label={t("post.pickup_floor")} id="pickup-step-floor" on={value.on.floor} onToggle={(on) => toggle("floor", on)}>
+      <Row label={t("post.pickup_floor")} id={`${idPrefix}-floor`} on={value.on.floor} onToggle={(on) => toggle("floor", on)}>
         <Input
-          id="pickup-step-floor"
+          id={`${idPrefix}-floor`}
           type="number"
           inputMode="numeric"
           value={value.floor}
@@ -51,9 +61,9 @@ export function PickupDetailsStep({ address, value, onChange }: Props) {
         />
       </Row>
 
-      <Row label={t("post.pickup_instructions")} id="pickup-step-instructions" on={value.on.instructions} onToggle={(on) => toggle("instructions", on)}>
+      <Row label={t("post.pickup_instructions")} id={`${idPrefix}-instructions`} on={value.on.instructions} onToggle={(on) => toggle("instructions", on)}>
         <Textarea
-          id="pickup-step-instructions"
+          id={`${idPrefix}-instructions`}
           value={value.instructions}
           maxLength={500}
           placeholder={t("post.pickup_instructions_placeholder")}
@@ -62,9 +72,9 @@ export function PickupDetailsStep({ address, value, onChange }: Props) {
         />
       </Row>
 
-      <Row label={t("post.pickup_phone")} id="pickup-step-phone" on={value.on.phone} onToggle={(on) => toggle("phone", on)}>
+      <Row label={t("post.pickup_phone")} id={`${idPrefix}-phone`} on={value.on.phone} onToggle={(on) => toggle("phone", on)}>
         <Input
-          id="pickup-step-phone"
+          id={`${idPrefix}-phone`}
           type="tel"
           inputMode="tel"
           value={value.phone}
