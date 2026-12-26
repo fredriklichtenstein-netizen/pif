@@ -684,6 +684,24 @@ It is not a second product — no native-only features or UI.
   themselves is removed — same for pifs and wishes. "Återpublicera" puts whoever was chosen back
   in the queue. Choosing refuses archived/completed posts and notifies the chosen person
   (`receiver_selected` / `helper_selected`, push too).
+- **Several places per post and pickup at selection** (Trello #148, live 2026-12-26; migrations
+  `20261218090000_post_places`, `20261220090000_pickup_at_selection`,
+  `20261226090000_receiver_chooses_place`). A post (pif or wish) can have up to 3 extra places
+  (`item_places`; others read only `location_public` / `coordinates_public`), and people can save
+  up to 3 extra addresses (`profile_addresses`, owner-only). The feed shows the distance to the
+  closest place; profiles show only the main area. The post form holds **no** private pickup
+  details any more: they are chosen when the giver picks a pif's receiver. Either the giver picks
+  the address and switches on what to send (`select_receiver_with_pickup`, stored in
+  `interests.pickup_details`), or offers 2–4 addresses with details set per address
+  (`select_receiver_let_choose`, `interests.pickup_options`) and the receiver picks one in a chat
+  card (`PickupChoiceCard`, `get_my_pickup_choices` shows area + distance only,
+  `choose_pickup_place`; the giver can pick for them; final, notifies `pickup_place_chosen`).
+  While a choice is pending `get_item_private_location` returns nothing. Both `pickup_*` columns
+  are server-only (no client grant). `select_receiver(item, receiver)` stays for installed builds.
+- **Public area** (`compute_public_location`, used by `items` and `item_places` triggers) strips
+  postcodes and skips any address part that still holds a digit, so a street never becomes the
+  "area" even for an address without a country at the end (migration
+  `20261226120000_public_location_no_street`). A lone street address gives no area at all.
 
 ## Ratings (decided by Fredrik 2026-11-26)
 
