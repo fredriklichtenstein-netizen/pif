@@ -134,7 +134,7 @@ export function MessageItem({
     return (
       <div className="flex justify-center my-2">
         <div className="max-w-[85%] rounded-lg bg-muted/60 border border-border px-3 py-2 text-center">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
+          <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
             {t("messages.system_message_label", { defaultValue: "Systemmeddelande" })}
           </div>
           {contextLabel && (
