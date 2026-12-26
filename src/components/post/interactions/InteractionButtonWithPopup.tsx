@@ -43,11 +43,18 @@ interface InteractionButtonWithPopupProps {
   itemTitle?: string;
 }
 
+// One shared empty list: a fresh `[]` default on every render made the
+// "sync popup users" effect below set state on every render, an endless
+// re-render loop on every bookmark button (it has no users). Harmless-looking
+// until React Router v7 renders navigations in a transition, which that loop
+// starved, so links from the feed never switched page (Trello #165).
+const NO_USERS: User[] = [];
+
 export function InteractionButtonWithPopup({
   type,
   isActive,
   count,
-  users = [],
+  users = NO_USERS,
   onClick,
   onCounterClick,
   isOwner,
