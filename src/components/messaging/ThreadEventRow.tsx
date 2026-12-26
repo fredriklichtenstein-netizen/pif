@@ -53,13 +53,13 @@ export function ThreadEventRow({ event, itemType, onOpen }: ThreadEventRowProps)
 
   const body = (
     <>
-      <span className={unread ? "font-medium text-foreground" : "text-muted-foreground"}>{title}</span>
+      <span className={`text-foreground ${unread ? "font-semibold" : ""}`}>{title}</span>
       {content && (
-        <span className={`block text-xs mt-0.5 ${unread ? "text-foreground/80" : "text-muted-foreground/80"}`}>
+        <span className="block text-[13px] mt-0.5 text-foreground">
           {content}
         </span>
       )}
-      <span className="block text-[11px] text-muted-foreground mt-0.5">
+      <span className="block text-xs text-muted-foreground mt-0.5">
         {formatDistanceToNow(new Date(event.created_at), { addSuffix: true, locale: dateLocale })}
       </span>
     </>
@@ -71,7 +71,7 @@ export function ThreadEventRow({ event, itemType, onOpen }: ThreadEventRowProps)
         <button
           type="button"
           onClick={open}
-          className={`max-w-[90%] rounded-lg px-3 py-1.5 text-center text-xs transition-colors flex items-center gap-1 ${
+          className={`max-w-[90%] rounded-lg px-3 py-1.5 text-center text-sm transition-colors flex items-center gap-1 ${
             unread ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-muted/60"
           }`}
         >
@@ -80,7 +80,7 @@ export function ThreadEventRow({ event, itemType, onOpen }: ThreadEventRowProps)
         </button>
       ) : (
         <div
-          className={`max-w-[90%] rounded-lg px-3 py-1.5 text-center text-xs ${unread ? "bg-primary/10" : ""}`}
+          className={`max-w-[90%] rounded-lg px-3 py-1.5 text-center text-sm ${unread ? "bg-primary/10" : ""}`}
         >
           {body}
         </div>

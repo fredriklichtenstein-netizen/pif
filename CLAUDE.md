@@ -265,7 +265,10 @@ confirmation, so the system note comes first (Fredrik). Chat only, one per helpe
 
 **Stale posts** (`_process_stale_items()`, cron `process-stale-items` 06:00 UTC; since 2026-11-22,
 migration `20261122140000_stale_items_selected_receiver`): reminders at 7/14/21/28 days and
-auto-archive at 30 only for posts with **nobody chosen**. A pif whose giver confirmed the handover
+auto-archive at 30 only for posts with **nobody chosen**. A post **nobody has shown interest in**
+gets only a notice at 21 days and a last reminder at 27, both saying how many days are left
+(Trello #164, migration `20261227090000_fewer_no_interest_reminders`; the email batch carries
+`daysLeft`). A pif whose giver confirmed the handover
 is marked `completed` at 30 days even if the receiver never confirmed; a post with a chosen
 receiver/helper is never archived and keeps a weekly "confirm" reminder up to 8 weeks. The
 in-app/push title is worded per situation (like the email's `STALE_CTA_COPY`), and the email's

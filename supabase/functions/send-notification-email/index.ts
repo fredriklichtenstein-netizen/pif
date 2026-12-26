@@ -290,6 +290,27 @@ function buildEmail(type: string, data: Record<string, unknown>, unsubscribeUrl?
       itemId,
       ctaKind === "select_receiver" || ctaKind === "select_fulfiller" ? { selectReceiver: "true" } : {},
     );
+    // No interest at all: only two reminders (21 and 27 days, Trello #164),
+    // both say how many days are left before the post is archived.
+    const daysLeft = data.daysLeft != null ? Number(data.daysLeft) : null;
+    if (ctaKind === "no_interest" && daysLeft != null && Number.isFinite(daysLeft)) {
+      const left = Math.max(1, daysLeft);
+      const leftText = left === 1 ? "i morgon" : `om ${left} dagar`;
+      const heading = data.isFinalReminder
+        ? `"${itemTitle}" arkiveras ${leftText}`
+        : `Ingen har visat intresse för "${itemTitle}" än`;
+      const body = `Inlägget arkiveras automatiskt ${leftText}. Vill du ha kvar det? Välj Behåll aktiv, så har du 30 nya dagar. Du kan också uppdatera bilder eller beskrivning för att sticka ut mer.`;
+      return {
+        subject: heading,
+        html: wrapEmail(
+          `<h2 style="font-size: 18px;">${escape(heading)}</h2><p>${escape(body)}</p>
+           <p style="font-size: 14px;"><a href="${escape(feedPostUrl(itemId, { keepOpen: "1" }))}" style="color: ${BRAND_TURQUOISE}; font-weight: 600;">Behåll aktiv i 30 dagar till</a></p>`,
+          itemUrl,
+          copy.ctaLabel,
+          unsubscribeUrl,
+        ),
+      };
+    }
     const heading = copy.heading(itemTitle, daysOpen);
     // Posts with a chosen receiver/helper are never auto-archived (Trello #122,
     // _process_stale_items since 2026-11-22), so the warning only goes with
