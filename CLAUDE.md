@@ -187,7 +187,7 @@ arrive at all**; it's 5s now, and that call gets a 25s client timeout vs 15s els
 ## Edge Functions
 
 Tracked in repo (`supabase/functions/`): `analyze-image`, `delete-account`,
-`send-report`, `send-feedback`, `get-mapbox-token`, `send-notification-email`, `purge-draft-images`, `send-push` (verify_jwt off). Deployment to Supabase is a distinct step from
+`send-report`, `send-feedback`, `get-mapbox-token`, `send-notification-email`, `purge-draft-images`, `send-push`, `check-public-point` (verify_jwt off). Deployment to Supabase is a distinct step from
 writing the code — always deploy after editing. `og-preview` and `prewarm-og` were removed from
 the repo and deleted from both Supabase projects on 2026-10-27 (superseded by `workers/share`); also `unsubscribe-notification` is tracked.
 `analyze-image` is tracked but not currently deployed to production. `send-report` was reconciled
@@ -705,6 +705,17 @@ It is not a second product — no native-only features or UI.
   postcodes and skips any address part that still holds a digit, so a street never becomes the
   "area" even for an address without a country at the end (migration
   `20261226120000_public_location_no_street`). A lone street address gives no area at all.
+- **Public map point** (Trello A1, migration `20261228090000_public_point_check`, edge function
+  `check-public-point`): `compute_public_point(seed, coords, try)` gives candidate points 150–500 m
+  from the real spot; try 0 is the old point. When a post, extra place or profile gets new
+  coordinates, a trigger asks `check-public-point` (pg_net + `x-internal-secret`), which reads
+  Mapbox street tiles around the address and stores the first try (0–9) that isn't in water,
+  within 8 m of a street/main road/railway, or across water from the real spot (the "wrong side
+  of the bridge" case); else the least bad one. `public_point_try` / `public_point_checked_at` are
+  server-only and a client can't change the try. Same address + id always gives the same point.
+  Not a postnummer check: central Stockholm postnummer areas are often smaller than the ring, so
+  it failed most candidates and pulled pins towards the address. `{"backfill": true}` checks
+  unchecked rows.
 
 ## Ratings (decided by Fredrik 2026-11-26)
 
