@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { ForgotPasswordDialog } from "./ForgotPasswordDialog";
+import { MagicLinkDialog } from "./MagicLinkDialog";
 import { validateAuthForm } from "./FormValidation";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { NativeSignInButtons } from "./NativeSignInButtons";
@@ -37,6 +38,7 @@ export function SignInForm({
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showMagicLink, setShowMagicLink] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [requestTimeout, setRequestTimeout] = useState<NodeJS.Timeout | null>(null);
   const [timeoutWarning, setTimeoutWarning] = useState<string | null>(null);
@@ -184,19 +186,28 @@ export function SignInForm({
           </div>
         </div>
 
-        {onPasswordReset && (
-          <div className="flex justify-end">
+        <div className="flex flex-wrap justify-between gap-x-4 gap-y-2">
+          <Button
+            type="button"
+            variant="link"
+            className="text-green-600 hover:text-green-700 p-0 h-auto"
+            onClick={() => setShowMagicLink(true)}
+            disabled={isLoading}
+          >
+            {t("auth.magic_link_open")}
+          </Button>
+          {onPasswordReset && (
             <Button
               type="button"
               variant="link"
-              className="text-green-600 hover:text-green-700 p-0 h-auto"
+              className="text-green-600 hover:text-green-700 p-0 h-auto ml-auto"
               onClick={() => setShowForgotPassword(true)}
               disabled={isLoading}
             >
               {t("auth.forgot_password")}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
 
         <div>
           <Button
@@ -236,6 +247,12 @@ export function SignInForm({
           {t("auth.privacy_policy_link")}
         </Link>
       </div>
+
+      <MagicLinkDialog
+        isOpen={showMagicLink}
+        onClose={() => setShowMagicLink(false)}
+        initialEmail={email}
+      />
 
       {onPasswordReset && (
         <ForgotPasswordDialog
