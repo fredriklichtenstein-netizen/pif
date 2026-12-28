@@ -85,7 +85,7 @@ export function PostFormInformation({
       <div className="space-y-6">
         {formData.images?.[0] && (
           <AiSuggestionCard
-            imageUrl={formData.images[0]}
+            imageUrls={formData.images}
             itemType={isRequest ? "request" : "offer"}
             onUse={(s) =>
               setFormData((prev) => ({

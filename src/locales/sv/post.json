@@ -184,7 +184,11 @@
     "ai_suggestion_title": "Förslag utifrån bilden",
     "ai_use": "Använd förslaget",
     "ai_dismiss": "Nej tack",
-    "ai_note": "Du kan ändra allt efteråt. Bilden analyseras av AI (Anthropic)."
+    "ai_note": "Du kan ändra allt efteråt. Analysen görs av AI (Anthropic).",
+    "ai_suggest_many": "Föreslå text utifrån bilderna",
+    "ai_loading_many": "Tittar på bilderna…",
+    "ai_suggestion_title_many": "Förslag utifrån bilderna",
+    "ai_first_photos": "Förslaget bygger på de {{count}} första bilderna."
   },
   "drafts": {
     "page_title": "Utkast & schemalagda",

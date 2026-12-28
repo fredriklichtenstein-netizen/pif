@@ -184,7 +184,11 @@
     "ai_suggestion_title": "Suggestion from the photo",
     "ai_use": "Use the suggestion",
     "ai_dismiss": "No thanks",
-    "ai_note": "You can change everything afterwards. The photo is analysed by AI (Anthropic)."
+    "ai_note": "You can change everything afterwards. The analysis is done by AI (Anthropic).",
+    "ai_suggest_many": "Suggest text from the photos",
+    "ai_loading_many": "Looking at the photos…",
+    "ai_suggestion_title_many": "Suggestion from the photos",
+    "ai_first_photos": "The suggestion is based on the first {{count}} photos."
   },
   "drafts": {
     "page_title": "Drafts & scheduled",
