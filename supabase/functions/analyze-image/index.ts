@@ -61,8 +61,9 @@ function postPrompt(itemType: "offer" | "request", lang: "sv" | "en", count: num
     `Write in ${language}, in a plain and friendly tone.`,
     `title: what the item is, at most ${TITLE_MAX} characters, no trailing full stop, e.g. "Barnvagn Emmaljunga" or "IKEA-hylla Billy, vit".`,
     "description: one to three short sentences about the item: what it is, colour, size, material, brand if visible, anything worth knowing. No sales talk, no prices.",
+    "Only describe what the photos show. Never mention what they don't show or what can't be told from them (whether it works, its size, whether it's printed or digital, what the photos are, and so on): the poster fills that in.",
     "Never mention people, faces, addresses, house numbers, licence plates or anything else in the photo that could identify someone or where they live.",
-    "category: the best match from the list. condition: your best guess from what is visible.",
+    "category: the best match from the list. condition: your best guess from what is visible (it goes in its own field, so don't discuss it in the description unless wear or damage is visible).",
     "If the photo shows no clear item, still give your best short guess.",
   ].filter(Boolean).join("\n");
 }
