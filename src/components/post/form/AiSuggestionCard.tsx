@@ -2,27 +2,28 @@ import { useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { suggestFromPostImage, type PostSuggestion } from "@/lib/aiImage";
+import { MAX_ANALYSED_PHOTOS, suggestFromPostImages, type PostSuggestion } from "@/lib/aiImage";
 
 interface AiSuggestionCardProps {
-  imageUrl: string;
+  imageUrls: string[];
   itemType: "offer" | "request";
   onUse: (suggestion: PostSuggestion) => void;
 }
 
 /**
  * Trello D1: on request, Claude suggests a title, description, category and
- * condition from the post's first photo. Nothing is filled in until the user
+ * condition from the post's photos (up to MAX_ANALYSED_PHOTOS). Nothing is filled in until the user
  * taps "Använd förslaget", and everything stays editable afterwards.
  */
-export function AiSuggestionCard({ imageUrl, itemType, onUse }: AiSuggestionCardProps) {
+export function AiSuggestionCard({ imageUrls, itemType, onUse }: AiSuggestionCardProps) {
   const { t, i18n } = useTranslation();
   const [state, setState] = useState<"idle" | "loading" | "failed" | "done">("idle");
   const [suggestion, setSuggestion] = useState<PostSuggestion | null>(null);
+  const several = imageUrls.length > 1;
 
   const run = async () => {
     setState("loading");
-    const result = await suggestFromPostImage(imageUrl, itemType, i18n.language);
+    const result = await suggestFromPostImages(imageUrls, itemType, i18n.language);
     if (result) {
       setSuggestion(result);
       setState("idle");
@@ -38,7 +39,7 @@ export function AiSuggestionCard({ imageUrl, itemType, onUse }: AiSuggestionCard
       <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4" data-testid="ai-suggestion">
         <p className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="h-4 w-4 text-primary" aria-hidden />
-          {t("post.ai_suggestion_title")}
+          {several ? t("post.ai_suggestion_title_many") : t("post.ai_suggestion_title")}
         </p>
         <div className="space-y-1 text-sm">
           <p className="font-semibold">{suggestion.title}</p>
@@ -83,8 +84,15 @@ export function AiSuggestionCard({ imageUrl, itemType, onUse }: AiSuggestionCard
         ) : (
           <Sparkles className="h-4 w-4 text-primary" aria-hidden />
         )}
-        {state === "loading" ? t("post.ai_loading") : t("post.ai_suggest")}
+        {state === "loading"
+          ? t(several ? "post.ai_loading_many" : "post.ai_loading")
+          : t(several ? "post.ai_suggest_many" : "post.ai_suggest")}
       </Button>
+      {imageUrls.length > MAX_ANALYSED_PHOTOS && state !== "failed" && (
+        <p className="text-xs text-muted-foreground">
+          {t("post.ai_first_photos", { count: MAX_ANALYSED_PHOTOS })}
+        </p>
+      )}
       {state === "failed" && <p className="text-xs text-muted-foreground">{t("post.ai_failed")}</p>}
     </div>
   );

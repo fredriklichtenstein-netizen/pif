@@ -1,8 +1,9 @@
 // AI photo checks with Claude (Trello D1 + D2). verify_jwt off; the caller's
 // session is checked here.
 //
-//   { mode: "post", imageUrl, itemType: "offer"|"request", lang: "sv"|"en" }
+//   { mode: "post", imageUrls: [...up to 6], itemType: "offer"|"request", lang }
 //     -> { title, description, category, condition }   (D1, suggestions only)
+//     (a single `imageUrl` is still accepted)
 //   { mode: "avatar", imageBase64, mediaType, lang }
 //     -> { flagged, reason }                            (D2, a nudge only)
 //
@@ -26,6 +27,7 @@ const json = (status: number, body: unknown) =>
 const MODEL = Deno.env.get("ANTHROPIC_MODEL") || "claude-opus-5-6";
 const PER_HOUR = 40;
 const TITLE_MAX = 50;
+const MAX_POST_IMAGES = 6;
 
 const CATEGORIES = [
   "mixed", "mixed_kids", "kids", "kids_clothing", "books", "bicycle", "electronics",
@@ -45,7 +47,7 @@ function clipTitle(raw: string): string {
   return (space > 20 ? cut.slice(0, space) : cut).trim();
 }
 
-function postPrompt(itemType: "offer" | "request", lang: "sv" | "en"): string {
+function postPrompt(itemType: "offer" | "request", lang: "sv" | "en", count: number): string {
   const language = lang === "sv" ? "Swedish" : "English";
   const what = itemType === "offer"
     ? "Someone is giving this item away for free to a neighbour. Describe what the photo shows."
@@ -53,13 +55,16 @@ function postPrompt(itemType: "offer" | "request", lang: "sv" | "en"): string {
   return [
     "You help people write a short post for PIF, a neighbourhood app where things are given away for free.",
     what,
+    count > 1
+      ? `There are ${count} photos of the same item (or set of items), e.g. from different angles or showing a label. Use all of them.`
+      : "",
     `Write in ${language}, in a plain and friendly tone.`,
     `title: what the item is, at most ${TITLE_MAX} characters, no trailing full stop, e.g. "Barnvagn Emmaljunga" or "IKEA-hylla Billy, vit".`,
     "description: one to three short sentences about the item: what it is, colour, size, material, brand if visible, anything worth knowing. No sales talk, no prices.",
     "Never mention people, faces, addresses, house numbers, licence plates or anything else in the photo that could identify someone or where they live.",
     "category: the best match from the list. condition: your best guess from what is visible.",
     "If the photo shows no clear item, still give your best short guess.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 function avatarPrompt(lang: "sv" | "en"): string {
@@ -109,34 +114,40 @@ Deno.serve(async (req) => {
     .gte("created_at", since);
   if ((count ?? 0) >= PER_HOUR) return json(429, { error: "rate_limited" });
 
-  let image: Anthropic.ImageBlockParam;
+  let images: Anthropic.ImageBlockParam[];
   let itemType: "offer" | "request" = "offer";
   if (mode === "post") {
     itemType = body.itemType === "request" ? "request" : "offer";
-    const raw = typeof body.imageUrl === "string" ? body.imageUrl : "";
-    let url: URL;
-    try {
-      url = new URL(raw);
-    } catch {
-      return json(400, { error: "bad_image" });
+    const list = Array.isArray(body.imageUrls) ? body.imageUrls : [body.imageUrl];
+    const raws = list.filter((u): u is string => typeof u === "string").slice(0, MAX_POST_IMAGES);
+    if (raws.length === 0) return json(400, { error: "bad_image" });
+    const host = new URL(supabaseUrl).hostname;
+    images = [];
+    for (const raw of raws) {
+      let url: URL;
+      try {
+        url = new URL(raw);
+      } catch {
+        return json(400, { error: "bad_image" });
+      }
+      // Only our own public post photos.
+      if (
+        raw.length > 2048 ||
+        url.protocol !== "https:" ||
+        url.hostname !== host ||
+        !url.pathname.startsWith("/storage/v1/object/public/post-images/")
+      ) {
+        return json(400, { error: "bad_image" });
+      }
+      images.push({ type: "image", source: { type: "url", url: url.toString() } });
     }
-    // Only our own public post photos.
-    if (
-      raw.length > 2048 ||
-      url.protocol !== "https:" ||
-      url.hostname !== new URL(supabaseUrl).hostname ||
-      !url.pathname.startsWith("/storage/v1/object/public/post-images/")
-    ) {
-      return json(400, { error: "bad_image" });
-    }
-    image = { type: "image", source: { type: "url", url: url.toString() } };
   } else {
     const data = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
     const mediaType = MEDIA_TYPES.find((m) => m === body.mediaType);
     if (!data || !mediaType || data.length > 2_000_000 || !/^[A-Za-z0-9+/=]+$/.test(data)) {
       return json(400, { error: "bad_image" });
     }
-    image = { type: "image", source: { type: "base64", media_type: mediaType, data } };
+    images = [{ type: "image", source: { type: "base64", media_type: mediaType, data } }];
   }
 
   const schema = mode === "post"
@@ -172,8 +183,11 @@ Deno.serve(async (req) => {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low", format: { type: "json_schema", schema } },
-      system: mode === "post" ? postPrompt(itemType, lang) : avatarPrompt(lang),
-      messages: [{ role: "user", content: [image, { type: "text", text: "Here is the photo." }] }],
+      system: mode === "post" ? postPrompt(itemType, lang, images.length) : avatarPrompt(lang),
+      messages: [{
+        role: "user",
+        content: [...images, { type: "text", text: images.length > 1 ? "Here are the photos." : "Here is the photo." }],
+      }],
     } as any);
     if (response.stop_reason !== "end_turn") {
       console.warn("analyze-image: stop_reason", response.stop_reason, response.stop_details ?? "");

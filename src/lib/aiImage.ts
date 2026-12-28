@@ -1,6 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/utils/image/compress";
 
+/** How many of a post's photos the analysis looks at (the edge function's cap). */
+export const MAX_ANALYSED_PHOTOS = 6;
+
 /** Trello D1: suggested title/description/category/condition for a post photo. */
 export interface PostSuggestion {
   title: string;
@@ -18,14 +21,14 @@ export interface AvatarCheck {
 const lang = (l: string | undefined) => (l?.startsWith("en") ? "en" : "sv");
 
 /** Null when the analysis failed for any reason; the form just carries on. */
-export async function suggestFromPostImage(
-  imageUrl: string,
+export async function suggestFromPostImages(
+  imageUrls: string[],
   itemType: "offer" | "request",
   language: string | undefined,
 ): Promise<PostSuggestion | null> {
   try {
     const { data, error } = await supabase.functions.invoke("analyze-image", {
-      body: { mode: "post", imageUrl, itemType, lang: lang(language) },
+      body: { mode: "post", imageUrls: imageUrls.slice(0, MAX_ANALYSED_PHOTOS), itemType, lang: lang(language) },
     });
     if (error || !data?.title) return null;
     return data as PostSuggestion;
