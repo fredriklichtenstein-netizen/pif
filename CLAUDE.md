@@ -190,7 +190,7 @@ Tracked in repo (`supabase/functions/`): `analyze-image`, `delete-account`,
 `send-report`, `send-feedback`, `get-mapbox-token`, `send-notification-email`, `purge-draft-images`, `send-push`, `check-public-point` (verify_jwt off). Deployment to Supabase is a distinct step from
 writing the code — always deploy after editing. `og-preview` and `prewarm-og` were removed from
 the repo and deleted from both Supabase projects on 2026-10-27 (superseded by `workers/share`); also `unsubscribe-notification` is tracked.
-`analyze-image` is tracked but not currently deployed to production. `send-report` was reconciled
+`analyze-image` (Claude, D1 + D2, 2026-12-28) is described under "AI photo checks" below. `send-report` was reconciled
 with live on 2026-10-26 (production v13 == repo). That pass found two traps: the old tracked
 version selected `profiles.full_name`/`email`, which don't exist (every report would have shown
 "Okänd användare"), and it sent from `alwaysremember.se`, which staging's Resend key isn't
@@ -343,6 +343,21 @@ same per-profile-loop pattern still failed 129/149 even with the sleep in place.
 triggers **one** edge function invocation that loops every profile and sends sequentially with an
 awaited delay in a single continuous Deno process — throttling only works when it happens inside
 one process, not spread across many independently-dispatched async calls from Postgres.
+
+**AI photo checks** (Trello D1 + D2, 2026-12-28; edge function `analyze-image`, verify_jwt off,
+checks the session itself; migration `20261228120000_ai_image_checks`). Claude via secret
+`ANTHROPIC_API_KEY` on both projects (model `claude-opus-5-6`; secret `ANTHROPIC_MODEL` overrides).
+- **Post suggestions** (`AiSuggestionCard` in the Information step): on request, a title (max 50),
+  description, category and condition from the post's photos, up to 6 (only `post-images` URLs on
+  our own storage). Nothing is filled in until "Använd förslaget". The prompt describes only what
+  the photos show, never what they don't (Fredrik).
+- **Profile photos** (`AvatarUpload`): after cropping, a 768 px copy is checked in the background;
+  if it isn't a photo of a person (or is inappropriate) a nudge offers another picture or "Behåll
+  ändå". Keeping it calls `keep_flagged_profile_photo()`, which files a report on one's own profile
+  (moderators notified, once per flagged check within an hour). Never blocks; a failed check says
+  nothing; old photos aren't checked.
+- `ai_image_checks` (server-only) logs each call: rate limit 40/hour/user. Privacy policy section 3
+  names Anthropic.
 
 **Feature announcements** (since 2026-11-05): one `feature_announcements` row per feature. How to write and send one, with an image per feature in the email: skill
 `feature-announcement`. Rows
