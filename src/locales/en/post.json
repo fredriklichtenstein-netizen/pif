@@ -177,7 +177,14 @@
     "places_max": "Max {{count}} more places.",
     "places_save_failed": "The post was saved, but the extra places could not be. Try again by editing the post.",
     "pickup_handover_optional": "Handover (optional)",
-    "pickup_details_at_selection": "You choose the address, door code, floor, instructions and phone number when you choose the receiver. Only what you switch on is sent."
+    "pickup_details_at_selection": "You choose the address, door code, floor, instructions and phone number when you choose the receiver. Only what you switch on is sent.",
+    "ai_suggest": "Suggest text from the photo",
+    "ai_loading": "Looking at the photo…",
+    "ai_failed": "Couldn't come up with a suggestion right now. Write your own or try again.",
+    "ai_suggestion_title": "Suggestion from the photo",
+    "ai_use": "Use the suggestion",
+    "ai_dismiss": "No thanks",
+    "ai_note": "You can change everything afterwards. The photo is analysed by AI (Anthropic)."
   },
   "drafts": {
     "page_title": "Drafts & scheduled",

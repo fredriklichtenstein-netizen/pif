@@ -91,6 +91,7 @@ function SwedishPolicy() {
         <li><strong>GitHub Inc</strong> — versionshantering av applikationskod</li>
         <li><strong>Google Ireland Ltd</strong> — inloggning med Google, om du väljer det. Google hanterar själva inloggningen enligt sin egen integritetspolicy</li>
         <li><strong>Apple Distribution International Ltd</strong> — inloggning med Apple i PIF-appen för iPhone, om du väljer det. Apple hanterar själva inloggningen enligt sin egen integritetspolicy</li>
+        <li><strong>Anthropic PBC</strong> — AI-analys av bilder: när du ber om ett textförslag till ett inlägg, och en kontroll av nya profilbilder (om bilden ser ut som ett foto av en person). Bilden skickas utan ditt namn eller andra uppgifter om dig, används inte för att träna AI-modeller och raderas hos Anthropic efter högst 30 dagar</li>
       </ul>
       <p className={p}>
         Alla leverantörer behandlar uppgifter enligt gällande dataskyddslagstiftning. Våra
@@ -273,6 +274,7 @@ function EnglishPolicy() {
         <li><strong>GitHub Inc</strong> — version control for application code</li>
         <li><strong>Google Ireland Ltd</strong> — sign-in with Google, if you choose it. Google handles the sign-in itself under its own privacy policy</li>
         <li><strong>Apple Distribution International Ltd</strong> — sign-in with Apple in the PIF app for iPhone, if you choose it. Apple handles the sign-in itself under its own privacy policy</li>
+        <li><strong>Anthropic PBC</strong> — AI analysis of photos: when you ask for a suggested text for a post, and a check of new profile pictures (whether the picture looks like a photo of a person). The photo is sent without your name or other details about you, isn't used to train AI models and is deleted by Anthropic within 30 days</li>
       </ul>
       <p className={p}>
         All providers process data in accordance with applicable data protection legislation.

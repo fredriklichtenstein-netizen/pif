@@ -177,7 +177,14 @@
     "places_max": "Max {{count}} platser till.",
     "places_save_failed": "Inlägget sparades, men de extra platserna kunde inte sparas. Försök igen genom att redigera inlägget.",
     "pickup_handover_optional": "Överlämning (valfritt)",
-    "pickup_details_at_selection": "Adress, portkod, våning, instruktioner och telefonnummer väljer du när du väljer mottagare. Bara det du slår på skickas."
+    "pickup_details_at_selection": "Adress, portkod, våning, instruktioner och telefonnummer väljer du när du väljer mottagare. Bara det du slår på skickas.",
+    "ai_suggest": "Föreslå text utifrån bilden",
+    "ai_loading": "Tittar på bilden…",
+    "ai_failed": "Det gick inte att ta fram ett förslag just nu. Skriv själv eller försök igen.",
+    "ai_suggestion_title": "Förslag utifrån bilden",
+    "ai_use": "Använd förslaget",
+    "ai_dismiss": "Nej tack",
+    "ai_note": "Du kan ändra allt efteråt. Bilden analyseras av AI (Anthropic)."
   },
   "drafts": {
     "page_title": "Utkast & schemalagda",

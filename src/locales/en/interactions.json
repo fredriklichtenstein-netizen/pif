@@ -663,7 +663,12 @@
     "pickup_choice_waiting_hint": "You'll be notified when {{name}} has chosen. You can also choose for them.",
     "pickup_choice_for": "Choose for {{name}}",
     "pickup_choice_submit_for": "Choose this one for {{name}}",
-    "pickup_choice_failed": "Couldn't save the choice. Please try again."
+    "pickup_choice_failed": "Couldn't save the choice. Please try again.",
+    "photo_nudge_title": "Are you in the photo?",
+    "photo_nudge_body": "Neighbours recognise you more easily at the handover if your profile picture is a photo of you. You can pick another picture or keep this one.",
+    "photo_nudge_fallback": "The picture doesn't seem to show a person.",
+    "photo_nudge_keep": "Keep it anyway",
+    "photo_nudge_change": "Pick another picture"
   },
   "comments": {
     "welcome_message": "Welcome to our circular economy community! Share items you no longer need, and find treasures others are sharing."

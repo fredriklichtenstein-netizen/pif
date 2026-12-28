@@ -663,7 +663,12 @@
     "pickup_choice_waiting_hint": "Du får en avisering när {{name}} har valt. Du kan också välja åt hen.",
     "pickup_choice_for": "Välj åt {{name}}",
     "pickup_choice_submit_for": "Välj den här åt {{name}}",
-    "pickup_choice_failed": "Det gick inte att spara valet. Försök igen."
+    "pickup_choice_failed": "Det gick inte att spara valet. Försök igen.",
+    "photo_nudge_title": "Syns du på bilden?",
+    "photo_nudge_body": "Grannar känner lättare igen dig vid överlämningen om profilbilden är ett foto där du syns. Du kan välja en annan bild eller behålla den här.",
+    "photo_nudge_fallback": "Bilden ser inte ut att visa en person.",
+    "photo_nudge_keep": "Behåll ändå",
+    "photo_nudge_change": "Välj en annan bild"
   },
   "comments": {
     "welcome_message": "Välkommen till vår cirkulära ekonomi! Dela saker du inte längre behöver och hitta skatter som andra delar."
