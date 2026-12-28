@@ -9,6 +9,7 @@ import { Weight } from "lucide-react";
 import type { CreatePostInput } from "@/types/post";
 import { useTranslation } from 'react-i18next';
 import { PostFieldError } from "./PostFieldError";
+import { AiSuggestionCard } from "./AiSuggestionCard";
 import {
   MIXED_CATEGORY_KEYS,
   REST_CATEGORY_KEYS,
@@ -82,6 +83,21 @@ export function PostFormInformation({
       </div>
 
       <div className="space-y-6">
+        {formData.images?.[0] && (
+          <AiSuggestionCard
+            imageUrl={formData.images[0]}
+            itemType={isRequest ? "request" : "offer"}
+            onUse={(s) =>
+              setFormData((prev) => ({
+                ...prev,
+                title: s.title,
+                description: s.description,
+                category: s.category,
+                condition: s.condition || prev.condition,
+              }))
+            }
+          />
+        )}
         <div className="space-y-4">
           {/* Titel */}
           <div className="space-y-2">

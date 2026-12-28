@@ -1,9 +1,9 @@
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Upload, Camera } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ImageCropper } from "./ImageCropper";
 import { UploadOptions } from "./UploadOptions";
 import { getCroppedImg, normalizeImageOrientation } from "@/utils/image";
@@ -11,6 +11,7 @@ import { compressImage } from "@/utils/image/compress";
 import { nudgeViewportAfterCamera } from "@/utils/pwa/platform";
 import { Button } from "../ui/button";
 import { useTranslation } from "react-i18next";
+import { checkAvatarPhoto, keepFlaggedProfilePhoto } from "@/lib/aiImage";
 
 interface AvatarUploadProps {
   avatarUrl: string | null;
@@ -19,7 +20,10 @@ interface AvatarUploadProps {
 
 export function AvatarUpload({ avatarUrl, onFileChange }: AvatarUploadProps) {
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Trello D2: a gentle nudge when the photo doesn't look like a person.
+  const [photoNudge, setPhotoNudge] = useState<string | null>(null);
+  const checkSeq = useRef(0);
   const [tempImage, setTempImage] = useState<string | null>(null);
   const [showCropper, setShowCropper] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -67,6 +71,14 @@ export function AvatarUpload({ avatarUrl, onFileChange }: AvatarUploadProps) {
         const tempPreviewUrl = URL.createObjectURL(compressed);
         setPreviewUrl(tempPreviewUrl);
         onFileChange(compressed);
+        // Runs in the background; a failed check simply says nothing.
+        const seq = ++checkSeq.current;
+        setPhotoNudge(null);
+        void checkAvatarPhoto(compressed, i18n.language).then((result) => {
+          if (seq === checkSeq.current && result?.flagged) {
+            setPhotoNudge(result.reason || t('interactions.photo_nudge_fallback'));
+          }
+        });
         setShowCropper(false);
         setTempImage(null);
         setIsEditing(false);
@@ -81,7 +93,7 @@ export function AvatarUpload({ avatarUrl, onFileChange }: AvatarUploadProps) {
         variant: "destructive",
       });
     }
-  }, [tempImage, onFileChange, toast, t]);
+  }, [tempImage, onFileChange, toast, t, i18n.language]);
 
   const handleCancel = useCallback(() => {
     setShowCropper(false);
@@ -92,6 +104,36 @@ export function AvatarUpload({ avatarUrl, onFileChange }: AvatarUploadProps) {
 
   return (
     <div className="flex flex-col items-center space-y-4">
+      <Dialog open={!!photoNudge} onOpenChange={(open) => { if (!open) setPhotoNudge(null); }}>
+        <DialogContent className="sm:max-w-[425px]" data-testid="photo-nudge">
+          <DialogHeader>
+            <DialogTitle>{t('interactions.photo_nudge_title')}</DialogTitle>
+            <DialogDescription>{t('interactions.photo_nudge_body')}</DialogDescription>
+          </DialogHeader>
+          {photoNudge && <p className="text-sm text-muted-foreground">{photoNudge}</p>}
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setPhotoNudge(null);
+                void keepFlaggedProfilePhoto();
+              }}
+            >
+              {t('interactions.photo_nudge_keep')}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setPhotoNudge(null);
+                setShowOptions(true);
+              }}
+            >
+              {t('interactions.photo_nudge_change')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={showCropper} onOpenChange={setShowCropper}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>

@@ -1,174 +1,214 @@
-
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import "https://deno.land/x/xhr@0.1.0/mod.ts";
+// AI photo checks with Claude (Trello D1 + D2). verify_jwt off; the caller's
+// session is checked here.
+//
+//   { mode: "post", imageUrl, itemType: "offer"|"request", lang: "sv"|"en" }
+//     -> { title, description, category, condition }   (D1, suggestions only)
+//   { mode: "avatar", imageBase64, mediaType, lang }
+//     -> { flagged, reason }                            (D2, a nudge only)
+//
+// Every call is logged in ai_image_checks (server-only): rate limit, and the
+// record keep_flagged_profile_photo() needs. The photo itself is not stored.
+// Secret: ANTHROPIC_API_KEY. Optional: ANTHROPIC_MODEL.
+import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const parseJsonObject = (value: unknown): Record<string, unknown> | null => {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1]?.trim() ?? trimmed;
-  if (!fenced || (fenced[0] !== '{' && fenced[0] !== '[')) return null;
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+const MODEL = Deno.env.get("ANTHROPIC_MODEL") || "claude-opus-5-6";
+const PER_HOUR = 40;
+const TITLE_MAX = 50;
+
+const CATEGORIES = [
+  "mixed", "mixed_kids", "kids", "kids_clothing", "books", "bicycle", "electronics",
+  "vehicles", "hobby", "home_garden", "pets", "household", "health", "inredning", "art",
+  "clothing", "kitchen", "toys", "food", "music", "furniture", "samlarobjekt", "shoes",
+  "skonhet_parfym", "smycken_accessoarer", "games", "sports", "garden", "tools", "other",
+];
+const OFFER_CONDITIONS = ["new", "like_new", "very_good", "good", "acceptable", "poor"];
+const REQUEST_CONDITIONS = ["any", "good", "new"];
+const MEDIA_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;
+
+function clipTitle(raw: string): string {
+  const t = raw.replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  if (t.length <= TITLE_MAX) return t;
+  const cut = t.slice(0, TITLE_MAX);
+  const space = cut.lastIndexOf(" ");
+  return (space > 20 ? cut.slice(0, space) : cut).trim();
+}
+
+function postPrompt(itemType: "offer" | "request", lang: "sv" | "en"): string {
+  const language = lang === "sv" ? "Swedish" : "English";
+  const what = itemType === "offer"
+    ? "Someone is giving this item away for free to a neighbour. Describe what the photo shows."
+    : "Someone is asking neighbours for an item like this one (a wish). The photo is an example of what they want.";
+  return [
+    "You help people write a short post for PIF, a neighbourhood app where things are given away for free.",
+    what,
+    `Write in ${language}, in a plain and friendly tone.`,
+    `title: what the item is, at most ${TITLE_MAX} characters, no trailing full stop, e.g. "Barnvagn Emmaljunga" or "IKEA-hylla Billy, vit".`,
+    "description: one to three short sentences about the item: what it is, colour, size, material, brand if visible, anything worth knowing. No sales talk, no prices.",
+    "Never mention people, faces, addresses, house numbers, licence plates or anything else in the photo that could identify someone or where they live.",
+    "category: the best match from the list. condition: your best guess from what is visible.",
+    "If the photo shows no clear item, still give your best short guess.",
+  ].join("\n");
+}
+
+function avatarPrompt(lang: "sv" | "en"): string {
+  const language = lang === "sv" ? "Swedish" : "English";
+  return [
+    "This photo is about to become someone's profile picture in PIF, a neighbourhood app where neighbours meet to hand over things.",
+    "Neighbours should be able to recognise the person they meet, so a profile picture should be a real photo where a person is clearly visible.",
+    "is_photo_of_person: true if it is a real photo (not a drawing, logo, meme, object, animal or landscape) where at least one person's face is visible.",
+    "inappropriate: true only for nudity, violence, hate symbols or similar.",
+    `reason: one short, kind sentence in ${language} addressed to the user ("du"/"you") saying what the picture seems to show. Don't guess who the person is, their age or anything about their body.`,
+  ].join("\n");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return json(503, { error: "not_configured" });
+
+  const authHeader = req.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) return json(401, { error: "unauthorized" });
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const { data: userData, error: userErr } = await admin.auth.getUser(authHeader.slice(7));
+  const userId = userData?.user?.id;
+  if (userErr || !userId) return json(401, { error: "unauthorized" });
+
+  let body: Record<string, unknown>;
   try {
-    const parsed = JSON.parse(fenced);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : null;
+    body = await req.json();
   } catch {
-    return null;
+    return json(400, { error: "bad_request" });
   }
-};
+  const mode = body.mode === "avatar" ? "avatar" : body.mode === "post" ? "post" : null;
+  if (!mode) return json(400, { error: "bad_mode" });
+  const lang: "sv" | "en" = body.lang === "en" ? "en" : "sv";
 
-serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+  // Rate limit per user.
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { count } = await admin
+    .from("ai_image_checks")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", since);
+  if ((count ?? 0) >= PER_HOUR) return json(429, { error: "rate_limited" });
 
-  try {
-    // Require authentication to prevent abuse of the OpenAI API
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
-    const token = authHeader.replace('Bearer ', '');
-    const { data: claimsData, error: authError } = await supabase.auth.getClaims(token);
-    if (authError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const { imageUrl } = await req.json();
-
-    if (!imageUrl || typeof imageUrl !== "string") {
-      return new Response(JSON.stringify({ error: "No image URL provided" }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    if (imageUrl.length > 2048) {
-      return new Response(JSON.stringify({ error: "Image URL too long" }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    let parsedUrl: URL;
+  let image: Anthropic.ImageBlockParam;
+  let itemType: "offer" | "request" = "offer";
+  if (mode === "post") {
+    itemType = body.itemType === "request" ? "request" : "offer";
+    const raw = typeof body.imageUrl === "string" ? body.imageUrl : "";
+    let url: URL;
     try {
-      parsedUrl = new URL(imageUrl);
+      url = new URL(raw);
     } catch {
-      return new Response(JSON.stringify({ error: "Invalid image URL" }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return json(400, { error: "bad_image" });
     }
-
-    if (parsedUrl.protocol !== "https:") {
-      return new Response(JSON.stringify({ error: "Image URL must use https" }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // Only our own public post photos.
+    if (
+      raw.length > 2048 ||
+      url.protocol !== "https:" ||
+      url.hostname !== new URL(supabaseUrl).hostname ||
+      !url.pathname.startsWith("/storage/v1/object/public/post-images/")
+    ) {
+      return json(400, { error: "bad_image" });
     }
-
-    // Allowlist: only accept images hosted on our own Supabase storage.
-    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-    let allowedHost = '';
-    try { allowedHost = new URL(supabaseUrl).hostname; } catch { /* noop */ }
-    if (!allowedHost || parsedUrl.hostname !== allowedHost) {
-      return new Response(JSON.stringify({ error: "Image host not allowed" }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    image = { type: "image", source: { type: "url", url: url.toString() } };
+  } else {
+    const data = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
+    const mediaType = MEDIA_TYPES.find((m) => m === body.mediaType);
+    if (!data || !mediaType || data.length > 2_000_000 || !/^[A-Za-z0-9+/=]+$/.test(data)) {
+      return json(400, { error: "bad_image" });
     }
-
-
-    // Add a timeout to prevent hanging
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error("Analysis timed out")), 30000);
-    });
-
-    const analysisPromise = fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: "You are a helpful assistant that analyzes images of items being given away. Extract key information about the item."
-          },
-          {
-            role: "user",
-            content: [
-              {
-                type: "image_url",
-                image_url: imageUrl,
-              },
-              {
-                type: "text",
-                text: "Analyze this image and provide a title, description, category (Furniture, Clothing, Electronics, etc), and condition (New, Good, Fair, Poor) for this item. Format your response as JSON."
-              }
-            ]
-          }
-        ],
-        max_tokens: 500
-      })
-    });
-
-    // Race between the analysis and the timeout
-    const response = await Promise.race([analysisPromise, timeoutPromise]) as Response;
-    const data = await response.json();
-
-    if (!data.choices || !data.choices[0]) {
-      throw new Error("Invalid response from OpenAI");
-    }
-
-    console.log("Analysis completed successfully");
-    
-    const content = String(data.choices[0].message.content ?? '').trim();
-    let parsedContent = parseJsonObject(content);
-    if (!parsedContent) {
-      // If parsing fails, try to extract information using a more lenient approach
-      parsedContent = {
-        title: content.match(/title["']?\s*:?\s*["']([^"']+)["']/)?.[1] || "",
-        description: content.match(/description["']?\s*:?\s*["']([^"']+)["']/)?.[1] || "",
-        category: content.match(/category["']?\s*:?\s*["']([^"']+)["']/)?.[1] || "",
-        condition: content.match(/condition["']?\s*:?\s*["']([^"']+)["']/)?.[1] || ""
-      };
-    }
-
-    return new Response(JSON.stringify(parsedContent), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-
-  } catch (error) {
-    console.error("Error in analyze-image function:", error);
-    return new Response(
-      JSON.stringify({
-        error: error instanceof Error ? error.message : "An unknown error occurred",
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    );
+    image = { type: "image", source: { type: "base64", media_type: mediaType, data } };
   }
+
+  const schema = mode === "post"
+    ? {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        description: { type: "string" },
+        category: { type: "string", enum: CATEGORIES },
+        condition: { type: "string", enum: itemType === "offer" ? OFFER_CONDITIONS : REQUEST_CONDITIONS },
+      },
+      required: ["title", "description", "category", "condition"],
+      additionalProperties: false,
+    }
+    : {
+      type: "object",
+      properties: {
+        is_photo_of_person: { type: "boolean" },
+        inappropriate: { type: "boolean" },
+        reason: { type: "string" },
+      },
+      required: ["is_photo_of_person", "inappropriate", "reason"],
+      additionalProperties: false,
+    };
+
+  const client = new Anthropic({ apiKey, timeout: 45_000, maxRetries: 1 });
+  let parsed: Record<string, unknown>;
+  try {
+    // deno-lint-ignore no-explicit-any
+    const response = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      system: mode === "post" ? postPrompt(itemType, lang) : avatarPrompt(lang),
+      messages: [{ role: "user", content: [image, { type: "text", text: "Here is the photo." }] }],
+    } as any);
+    if (response.stop_reason !== "end_turn") {
+      console.warn("analyze-image: stop_reason", response.stop_reason, response.stop_details ?? "");
+      return json(502, { error: "no_result" });
+    }
+    const text = response.content.find((b) => b.type === "text");
+    parsed = JSON.parse(text && "text" in text ? text.text : "");
+  } catch (err) {
+    if (err instanceof Anthropic.RateLimitError) return json(429, { error: "busy" });
+    if (err instanceof Anthropic.BadRequestError) {
+      console.error("analyze-image: bad request", err.message);
+      return json(400, { error: "bad_image" });
+    }
+    console.error("analyze-image: failed", err instanceof Error ? err.message : err);
+    return json(502, { error: "no_result" });
+  }
+
+  if (mode === "post") {
+    const result = {
+      title: clipTitle(String(parsed.title ?? "")),
+      description: String(parsed.description ?? "").trim().slice(0, 1000),
+      category: CATEGORIES.includes(String(parsed.category)) ? String(parsed.category) : "other",
+      condition: String(parsed.condition ?? ""),
+    };
+    await admin.from("ai_image_checks").insert({ user_id: userId, kind: "post" });
+    return json(200, result);
+  }
+
+  const flagged = parsed.is_photo_of_person !== true || parsed.inappropriate === true;
+  const reason = String(parsed.reason ?? "").trim().slice(0, 300);
+  await admin.from("ai_image_checks").insert({
+    user_id: userId,
+    kind: "avatar",
+    flagged,
+    reason: flagged ? reason : null,
+  });
+  return json(200, { flagged, reason: flagged ? reason : "" });
 });
