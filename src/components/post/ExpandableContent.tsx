@@ -14,7 +14,8 @@ export function ExpandableContent({
   isMobile,
 }: ExpandableContentProps) {
   const [expanded, setExpanded] = useState(false);
-  const hasMeasurements = Object.keys(measurements).length > 0;
+  // The column can be null (posts not created in the app); a default param doesn't cover null.
+  const hasMeasurements = Object.keys(measurements ?? {}).length > 0;
   
   const toggleExpanded = () => {
     setExpanded(!expanded);

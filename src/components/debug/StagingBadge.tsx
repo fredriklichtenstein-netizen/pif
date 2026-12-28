@@ -1,8 +1,12 @@
 import { IS_STAGING } from "@/integrations/supabase/client";
 
-/** Small always-visible indicator so a staging build is never mistaken for production. */
+/**
+ * Small always-visible indicator so a staging build is never mistaken for production.
+ * A local build with VITE_HIDE_STAGING_BADGE=1 hides it, for store screenshots only;
+ * CI never sets the flag.
+ */
 export function StagingBadge() {
-  if (!IS_STAGING) return null;
+  if (!IS_STAGING || import.meta.env.VITE_HIDE_STAGING_BADGE === "1") return null;
 
   return (
     <div
