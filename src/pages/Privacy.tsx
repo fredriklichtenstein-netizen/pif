@@ -57,9 +57,16 @@ function SwedishPolicy() {
       </p>
       <p className={p}><strong>Uppgifter vi samlar in automatiskt:</strong></p>
       <ul className={ul}>
-        <li>Ungefärlig plats (du väljer om exakt adress ska delas — den visas alltid fördold för andra användare)</li>
+        <li>Din position, om du tillåter det: den används för att visa avstånd till inlägg och för att fylla i en adress, och sparas bara på din enhet, inte hos oss</li>
         <li>Teknisk information såsom enhetstyp och webbläsare för att säkerställa att tjänsten fungerar korrekt</li>
       </ul>
+      <p className={p}>
+        <strong>Så visas din adress:</strong> Andra användare ser aldrig din exakta adress. Dina
+        inlägg och din profil visar bara området, till exempel stadsdelen, och en kartnål som ligger
+        150–500 meter från den riktiga platsen. Den du väljer som mottagare av en piff får
+        upphämtningsadressen och de uppgifter du själv väljer att skicka med (till exempel portkod
+        eller våning), eller får välja bland adresser som du erbjuder.
+      </p>
 
       <h2 className={h2}>2. Hur vi använder dina uppgifter</h2>
       <p className={p}>Vi behandlar dina personuppgifter för följande ändamål:</p>
@@ -240,9 +247,16 @@ function EnglishPolicy() {
       </p>
       <p className={p}><strong>Data we collect automatically:</strong></p>
       <ul className={ul}>
-        <li>Approximate location (you choose whether to share your exact address — it is always shown in a privacy-distorted form to other users)</li>
+        <li>Your position, if you allow it: it is used to show distances to posts and to fill in an address, and is only stored on your device, not with us</li>
         <li>Technical information such as device type and browser to ensure the service works correctly</li>
       </ul>
+      <p className={p}>
+        <strong>How your address is shown:</strong> Other users never see your exact address. Your
+        posts and your profile only show the area, such as the neighbourhood, and a map pin placed
+        150–500 metres from the real spot. The person you choose as the receiver of a pif gets the
+        pickup address and the details you choose to send (such as a door code or floor), or gets
+        to choose among addresses you offer.
+      </p>
 
       <h2 className={h2}>2. How We Use Your Data</h2>
       <p className={p}>We process your personal data for the following purposes:</p>
